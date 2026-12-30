@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QuizBoard Pro v7</title>
+<title>QuizBoard Pro - Snapshot 019</title>
 <style>
   :root {
     --bg:       #161a20;
@@ -541,6 +541,7 @@
     <div class="menu" id="menu">
       <button id="data-btn">💾 Export / Import</button>
       <button id="reset-btn">↺ Reset File</button>
+      <button id="unshuffle-btn">↕ Original order</button>
       <button id="delete-file-btn">🗑 Delete this file</button>
     </div>
 
@@ -549,6 +550,7 @@
       <button class="tab-btn"        id="tab-fav">★ Favourites</button>
       <div style="width: 1px; height: 16px; background: var(--border); margin: 0 4px;"></div>
       <button class="tab-btn" id="toggle-pen-btn" title="Toggle Pen Tools">✒️ Pen</button>
+      <button class="tab-btn" id="shuffle-btn" title="Shuffle questions">🔀 Shuffle</button>
       <button class="reset-btn" id="export-pdf-btn" style="display: none; border-color: var(--teal); color: var(--teal);" title="Download Favourites as PDF">📄 Export PDF</button>
     </div>
 
@@ -679,6 +681,35 @@ let globalFavourites = new Set();
 let scrollPositions = {}; 
 let fileCounter = 0;
 
+// ترتيب العرض بس: { [fileId]: [indexes] } — الـ IDs بتفضل زي ما هي فالإجابات والرسومات متتأثرش
+let shuffleOrders = {};
+function questionOrder(fId) {
+  const n = filesData[fId]?.questions.length || 0;
+  const o = shuffleOrders[fId];
+  return o && o.length === n ? o : Array.from({ length: n }, (_, i) => i);
+}
+function setOrder(shuffle) {
+  if (currentView !== 'all' || !filesData[currentFileId]) return;
+  delete shuffleOrders[currentFileId];
+  if (shuffle) {
+    const o = questionOrder(currentFileId);
+    for (let i = o.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [o[i], o[j]] = [o[j], o[i]];
+    }
+    shuffleOrders[currentFileId] = o;
+  }
+  lastNext = null;
+  hideUndo();
+  initView(currentFileId, true);
+  updateStats(); saveState();
+}
+document.getElementById('shuffle-btn').addEventListener('click', () => setOrder(true));
+document.getElementById('unshuffle-btn').addEventListener('click', () => {
+  document.getElementById('menu').classList.remove('open');
+  setOrder(false);
+});
+
 // ── إضافات للمزامنة المقاومة للتعارض (LWW + Tombstones) ──
 let answerTimestamps = {};      // { [globalId]: ts } — آخر وقت اتسجلت فيه إجابة (للحسم عند التعارض)
 let favTimestamps = {};         // { [globalId]: ts } — آخر وقت اتغيّرت فيه حالة المفضلة (إضافة أو إزالة)
@@ -783,7 +814,7 @@ function saveState() {
   if (loadFailed) return; // متكتبش فوق داتا ما قدرناش نقراها
   const state = {
     fileOrder, fileCounter, currentFileId, currentView, globalAnswers, globalAnnotations,
-    globalFavourites: Array.from(globalFavourites), scrollPositions, renderedCounts,
+    globalFavourites: Array.from(globalFavourites), scrollPositions, renderedCounts, shuffleOrders,
     isLightMode: document.documentElement.classList.contains('light-mode'),
     smartCircle: PEN.smartCircle, penPanelOpen: PEN.isPanelOpen,
     penColor: PEN.color, penSize: PEN.size, penEraser: PEN.eraser, penDrawMode: PEN.drawMode,
@@ -819,6 +850,7 @@ function setViewUI(view) {
   document.getElementById('file-select').style.display = view === 'all' ? '' : 'none';
   document.getElementById('reset-btn').textContent = view === 'all' ? '↺ Reset File' : '↺ Reset Favs';
   document.getElementById('export-pdf-btn').style.display = view === 'all' ? 'none' : 'block';
+  document.getElementById('shuffle-btn').style.display = document.getElementById('unshuffle-btn').style.display = view === 'all' ? '' : 'none';
 }
 
 async function loadState() {
@@ -837,6 +869,7 @@ async function loadState() {
     fileCounter = state.fileCounter || 0; currentFileId = state.currentFileId || null;
     globalAnswers = state.globalAnswers || {}; scrollPositions = state.scrollPositions || {};
     renderedCounts = state.renderedCounts || {};
+    shuffleOrders = state.shuffleOrders || {};
 
     globalAnnotations = state.globalAnnotations || {};
     Object.keys(globalAnnotations).forEach(k => { if (!Array.isArray(globalAnnotations[k])) delete globalAnnotations[k]; });
@@ -1002,7 +1035,7 @@ function updateTapLamp(justInked) {
 function clearDrawings() {
   const scope = currentView === 'fav'
     ? Array.from(globalFavourites)
-    : (filesData[currentFileId]?.questions || []).map((_, i) => `${currentFileId}-${i}`);
+    : questionOrder(currentFileId).map(i => `${currentFileId}-${i}`);
   const ids = scope.filter(g => globalAnnotations[g]?.length);
   if (!ids.length) { showToast('مفيش رسومات تتمسح', 2000); return; }
   const where = currentView === 'fav' ? 'في المفضلة كلها' : 'في الملف ده كله';
@@ -1120,8 +1153,8 @@ function loadMoreCards(amount = CHUNK_SIZE) {
   if (currentView === 'all' && currentFileId && filesData[currentFileId]) {
     const questions = filesData[currentFileId].questions;
     totalAvailable = questions.length;
-    itemsToRender = questions.slice(currentCount, currentCount + amount).map((item, idx) => ({
-      item, fId: currentFileId, qIdx: currentCount + idx
+    itemsToRender = questionOrder(currentFileId).slice(currentCount, currentCount + amount).map(qIdx => ({
+      item: questions[qIdx], fId: currentFileId, qIdx
     }));
   } else if (currentView === 'fav') {
     const favArray = Array.from(globalFavourites);
@@ -1206,7 +1239,7 @@ function makeCard(item, fId, qIdx) {
 
   const header = document.createElement('div'); header.className = 'q-header';
   const numWrap = document.createElement('div'); numWrap.style.display = 'flex'; numWrap.style.flexDirection = 'column'; numWrap.style.alignItems = 'flex-start'; numWrap.style.flexShrink = '0';
-  const num = document.createElement('div'); num.className = 'q-num'; num.textContent = `Q${qIdx + 1}`;
+  const num = document.createElement('div'); num.className = 'q-num'; num.textContent = `Q${currentView === 'all' ? questionOrder(fId).indexOf(qIdx) + 1 : qIdx + 1}`;
   numWrap.appendChild(num);
 
   const qText = document.createElement('div'); qText.className = 'q-text'; qText.textContent = item.q;
@@ -1795,7 +1828,7 @@ function placeNext() {
 function updateNextRing() {
   const ids = currentView === 'fav'
     ? Array.from(globalFavourites).filter(g => { const [f, i] = g.split('-'); return filesData[f]?.questions[+i]; })
-    : (filesData[currentFileId]?.questions || []).map((_, i) => `${currentFileId}-${i}`);
+    : questionOrder(currentFileId).map(i => `${currentFileId}-${i}`);
   const left = ids.filter(g => !globalAnswers[g]).length;
   const next = document.getElementById('next-btn');
   next.style.setProperty('--done', ids.length ? Math.round((ids.length - left) / ids.length * 100) : 0);
@@ -1847,6 +1880,7 @@ document.getElementById('tab-all').addEventListener('click', () => {
   document.getElementById('file-select').style.display = '';
   document.getElementById('reset-btn').textContent = '↺ Reset File';
   document.getElementById('export-pdf-btn').style.display = 'none';
+  document.getElementById('shuffle-btn').style.display = document.getElementById('unshuffle-btn').style.display = '';
   initView(currentFileId);
   setTimeout(saveState, 100);
 });
@@ -1859,41 +1893,34 @@ document.getElementById('tab-fav').addEventListener('click', () => {
   document.getElementById('file-select').style.display = 'none';
   document.getElementById('reset-btn').textContent = '↺ Reset Favs';
   document.getElementById('export-pdf-btn').style.display = 'block';
+  document.getElementById('shuffle-btn').style.display = document.getElementById('unshuffle-btn').style.display = 'none';
   initView('fav');
   setTimeout(saveState, 100);
 });
 
 document.getElementById('reset-btn').addEventListener('click', () => {
-  if (!confirm('Reset answers for this view? (Drawings are kept)')) return;
-  
-  if (currentView === 'all') {
-    const qCount = filesData[currentFileId].questions.length;
-    for(let i=0; i<qCount; i++) forgetAnswer(`${currentFileId}-${i}`);
-  } else {
-    globalFavourites.forEach(forgetAnswer);
-  }
-  
-  document.querySelectorAll('.q-card').forEach(card => {
-    const gId = card.dataset.gid;
-    if (currentView === 'all' && !gId.startsWith(currentFileId+'-')) return;
-    if (currentView === 'fav' && !globalFavourites.has(gId)) return;
+  const all = currentView === 'all';
+  if (!confirm(all ? 'Reset this file? Answers, drawings and favourites will be erased, and the original order restored.'
+                   : 'Reset Favourites? Answers and drawings will be erased, and all favourites removed.')) return;
+  document.getElementById('menu').classList.remove('open');
 
-    card.classList.remove('answered-correct', 'answered-wrong');
-    card.querySelectorAll('.choice-btn').forEach(btn => {
-      btn.disabled = false; btn.classList.remove('correct', 'wrong', 'just-correct');
-    });
-    const exp = card.querySelector('.q-exp');
-    if (exp) exp.classList.remove('visible', 'force-visible');
-    const expBtn = card.querySelector('.exp-btn');
-    if (expBtn) expBtn.classList.remove('active');
-    
-    requestAnimationFrame(() => {
-      const cv = document.getElementById(`cv-${gId}`);
-      if (cv) resizeCanvas(card, cv, gId);
-    });
+  const scope = all
+    ? filesData[currentFileId].questions.map((_, i) => `${currentFileId}-${i}`)
+    : Array.from(globalFavourites);
+  scope.forEach(g => {
+    forgetAnswer(g);
+    if (globalFavourites.delete(g)) favTimestamps[g] = nextStrokeTs();
+    if (globalAnnotations[g]?.length) {
+      delete globalAnnotations[g];
+      annotationTombstones[g] = nextStrokeTs();
+    }
   });
+  if (all) delete shuffleOrders[currentFileId];
 
-  updateStats(); saveState(); 
+  lastNext = null;
+  hideUndo();
+  initView(all ? currentFileId : 'fav', true);
+  updateStats(); saveState();
 });
 
 // ═══════════════════════════════════════════
@@ -2460,7 +2487,7 @@ let lastNext = null; // آخر سؤال وقفنا عنده ومكان الصف�
 function goNextUnanswered() {
   const ids = currentView === 'fav'
     ? Array.from(globalFavourites).filter(g => { const [f, i] = g.split('-'); return filesData[f]?.questions[+i]; })
-    : (filesData[currentFileId]?.questions || []).map((_, i) => `${currentFileId}-${i}`);
+    : questionOrder(currentFileId).map(i => `${currentFileId}-${i}`);
   const bar = document.querySelector('.topbar');
   const statsH = bar.querySelector('.stats-bar').offsetHeight + 1;
   // مستوى العين: حوالي ربع الشاشة من فوق
@@ -2571,7 +2598,7 @@ function exportData() {
 }
 
 function resetAllData() {
-  filesData = {}; fileOrder = []; fileCounter = 0; currentFileId = null;
+  filesData = {}; fileOrder = []; fileCounter = 0; currentFileId = null; shuffleOrders = {};
   globalAnswers = {}; globalAnnotations = {}; globalFavourites = new Set();
   scrollPositions = {}; renderedCounts = {};
   answerTimestamps = {}; favTimestamps = {}; annotationTombstones = {}; fileTombstones = {};

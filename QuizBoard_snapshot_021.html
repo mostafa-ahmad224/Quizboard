@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QuizBoard Pro v7</title>
+<title>QuizBoard Pro - Snapshot 021</title>
 <style>
   :root {
     --bg:       #161a20;
@@ -502,7 +502,6 @@
   .pencil { width: 24px; height: 24px; overflow: visible; }
   #tap-lamp { fill: var(--muted); opacity: .4; }
   #tap-lamp.on { fill: var(--green); opacity: 1; filter: drop-shadow(0 0 1px var(--green)); }
-  body.quick-solve #next-btn { display: none; }
 </style>
 </head>
 <body>
@@ -540,7 +539,6 @@
       <button class="icon-btn" id="menu-btn" title="More">⋯</button>
     </div>
     <div class="menu" id="menu">
-      <button id="quick-btn" role="switch" aria-checked="false"></button>
       <button id="data-btn">💾 Export / Import</button>
       <button id="reset-btn">↺ Reset File</button>
       <button id="delete-file-btn">🗑 Delete this file</button>
@@ -703,7 +701,7 @@ let maxSeenTs = Date.now();     // "ساعة منطقية" — أعلى وقت �
                                  // إن أي حدث جديد محلي يترتب بعد أي حاجة استقبلناها، حتى لو ساعة
                                  // الجهاز نفسه متأخرة عن الجهاز التاني
 let currentView = 'all'; 
-const UI = { scale: 1.3, penSide: 'right', quick: false };
+const UI = { scale: 1.3, penSide: 'right' };
 let currentZoom = 1;
 
 let renderedCounts = {}; 
@@ -807,7 +805,7 @@ function saveState() {
     smartCircle: PEN.smartCircle, penPanelOpen: PEN.isPanelOpen,
     penColor: PEN.color, penSize: PEN.size, penEraser: PEN.eraser, penDrawMode: PEN.drawMode,
     forceRedOnWrong: PEN.forceRedOnWrong,
-    uiScale: UI.scale, penSide: UI.penSide, nextPos: UI.nextPos, quick: UI.quick, scrollZoom: currentZoom,
+    uiScale: UI.scale, penSide: UI.penSide, nextPos: UI.nextPos, scrollZoom: currentZoom,
     answerTimestamps, favTimestamps, annotationTombstones, deletedStrokes, fileTombstones, maxSeenTs
   };
   document.getElementById('clear-all-data').style.display = fileOrder.length ? 'block' : 'none';
@@ -896,8 +894,6 @@ async function loadState() {
     if (state.uiScale) UI.scale = state.uiScale;
     if (state.penSide) UI.penSide = state.penSide;
     if (state.nextPos) UI.nextPos = state.nextPos;
-    UI.quick = !!state.quick;
-    applyQuick();
     applyQuizBodyZoom();
     const zr = currentZoom / (state.scrollZoom || Math.min(1, window.innerWidth / 650));
     Object.keys(scrollPositions).forEach(k => scrollPositions[k] *= zr);
@@ -1744,19 +1740,6 @@ function attachDrawingListeners(card, globalId) {
   card.addEventListener('pointercancel', endDraw);
 }
 
-// ── حل سريع: صح = ينقل للسؤال اللي بعده، وزرار Next مستخبي ──
-function applyQuick() {
-  document.body.classList.toggle('quick-solve', UI.quick);
-  const b = document.getElementById('quick-btn');
-  b.textContent = UI.quick ? '⚡ حل سريع: شغال' : '⚡ حل سريع: مقفول';
-  b.setAttribute('aria-checked', UI.quick);
-}
-document.getElementById('quick-btn').addEventListener('click', () => {
-  UI.quick = !UI.quick;
-  applyQuick(); saveState();
-  showToast(UI.quick ? '⚡ حل سريع شغال: الإجابة الصح بتنقلك للسؤال اللي بعده' : 'حل سريع اتقفل', 2500);
-});
-
 function doAnswer(globalId, letter, correctLetter, strokeId) {
   if (globalAnswers[globalId]) return;
   globalAnswers[globalId] = letter;
@@ -1790,10 +1773,6 @@ function doAnswer(globalId, letter, correctLetter, strokeId) {
   }
   updateStats(); saveState();
   showUndo({ globalId, letter, addedFav, strokeId });
-  if (ok && UI.quick) setTimeout(() => {
-    // لسه نفس الإجابة (محصلش تراجع) ومفيش لمس للشاشة في آخر لحظة
-    if (globalAnswers[globalId] === letter) goNextUnanswered();
-  }, 650);
 }
 
 function toggleFav(globalId) {

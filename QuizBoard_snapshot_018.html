@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QuizBoard Pro v7</title>
+<title>QuizBoard Pro - Snapshot 018</title>
 <style>
   :root {
     --bg:       #161a20;
@@ -363,7 +363,7 @@
       left: 0 !important;
       display: block !important;
       visibility: visible !important;
-      /* العرض بييجي من JS (نفس عرض الكارت اللي اترسم عليه) — متحطش width هنا */
+      width: 650px !important;
       margin: 0 auto !important;
     }
     /* الأزرار تبقى invisible مش display:none — محافظة على المساحة والمحاذاة */
@@ -541,6 +541,7 @@
     <div class="menu" id="menu">
       <button id="data-btn">💾 Export / Import</button>
       <button id="reset-btn">↺ Reset File</button>
+      <button id="unshuffle-btn">↕ Original order</button>
       <button id="delete-file-btn">🗑 Delete this file</button>
     </div>
 
@@ -549,6 +550,7 @@
       <button class="tab-btn"        id="tab-fav">★ Favourites</button>
       <div style="width: 1px; height: 16px; background: var(--border); margin: 0 4px;"></div>
       <button class="tab-btn" id="toggle-pen-btn" title="Toggle Pen Tools">✒️ Pen</button>
+      <button class="tab-btn" id="shuffle-btn" title="Shuffle questions">🔀 Shuffle</button>
       <button class="reset-btn" id="export-pdf-btn" style="display: none; border-color: var(--teal); color: var(--teal);" title="Download Favourites as PDF">📄 Export PDF</button>
     </div>
 
@@ -644,19 +646,6 @@ function idbGet(key) {
   }));
 }
 // نجاح الحفظ = الـ transaction اتقفلت فعلاً (مش مجرد الطلب)، عشان امتلاء المساحة يبان
-function idbGetMany(keys) {
-  return _openDB().then(db => new Promise((res, rej) => {
-    const store = db.transaction(DB_STORE, 'readonly').objectStore(DB_STORE);
-    const out = {};
-    let left = keys.length;
-    if (!left) return res(out);
-    keys.forEach(k => {
-      const r = store.get(k);
-      r.onsuccess = () => { out[k] = r.result; if (!--left) res(out); };
-      r.onerror = () => rej(r.error);
-    });
-  }));
-}
 function idbPut(entries) {
   return _openDB().then(db => new Promise((res, rej) => {
     const tx = db.transaction(DB_STORE, 'readwrite');
@@ -692,6 +681,35 @@ let globalFavourites = new Set();
 let scrollPositions = {}; 
 let fileCounter = 0;
 
+// ترتيب العرض بس: { [fileId]: [indexes] } — الـ IDs بتفضل زي ما هي فالإجابات والرسومات متتأثرش
+let shuffleOrders = {};
+function questionOrder(fId) {
+  const n = filesData[fId]?.questions.length || 0;
+  const o = shuffleOrders[fId];
+  return o && o.length === n ? o : Array.from({ length: n }, (_, i) => i);
+}
+function setOrder(shuffle) {
+  if (currentView !== 'all' || !filesData[currentFileId]) return;
+  delete shuffleOrders[currentFileId];
+  if (shuffle) {
+    const o = questionOrder(currentFileId);
+    for (let i = o.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [o[i], o[j]] = [o[j], o[i]];
+    }
+    shuffleOrders[currentFileId] = o;
+  }
+  lastNext = null;
+  hideUndo();
+  initView(currentFileId, true);
+  updateStats(); saveState();
+}
+document.getElementById('shuffle-btn').addEventListener('click', () => setOrder(true));
+document.getElementById('unshuffle-btn').addEventListener('click', () => {
+  document.getElementById('menu').classList.remove('open');
+  setOrder(false);
+});
+
 // ── إضافات للمزامنة المقاومة للتعارض (LWW + Tombstones) ──
 let answerTimestamps = {};      // { [globalId]: ts } — آخر وقت اتسجلت فيه إجابة (للحسم عند التعارض)
 let favTimestamps = {};         // { [globalId]: ts } — آخر وقت اتغيّرت فيه حالة المفضلة (إضافة أو إزالة)
@@ -719,10 +737,6 @@ let blockCardClick = false;
 const STORAGE_KEY = 'QuizBoardApp_Data';
 const FILES_KEY = 'QuizBoardApp_Files'; // الأسئلة وصورها لوحدها: بتتكتب بس لما الملفات تتغير
 let savedFilesSig = '';
-// الرسم بيتحفظ كل كارت لوحده، وبنكتب بس الكروت اللي اتغيرت (بدل 14MB مع كل خط)
-const INK_PREFIX = 'QuizBoardApp_Ink_';
-let inkSigs = {};
-const inkSig = list => list.length + ':' + (list.at(-1)?.id ?? '') + ':' + (list.at(-1)?.points?.length ?? 0);
 let loadFailed = false;
 let deletedStrokes = {};  // { [strokeId]: ts } — خطوط اتشالت بالتراجع، متترجعش بالدمج
 const filesSig = files => Object.keys(files).sort().join();
@@ -799,8 +813,8 @@ function saveState() {
   saveCurrentScroll();
   if (loadFailed) return; // متكتبش فوق داتا ما قدرناش نقراها
   const state = {
-    fileOrder, fileCounter, currentFileId, currentView, globalAnswers, inkIds: Object.keys(globalAnnotations),
-    globalFavourites: Array.from(globalFavourites), scrollPositions, renderedCounts,
+    fileOrder, fileCounter, currentFileId, currentView, globalAnswers, globalAnnotations,
+    globalFavourites: Array.from(globalFavourites), scrollPositions, renderedCounts, shuffleOrders,
     isLightMode: document.documentElement.classList.contains('light-mode'),
     smartCircle: PEN.smartCircle, penPanelOpen: PEN.isPanelOpen,
     penColor: PEN.color, penSize: PEN.size, penEraser: PEN.eraser, penDrawMode: PEN.drawMode,
@@ -813,17 +827,8 @@ function saveState() {
   const entries = [[STORAGE_KEY, state]];
   if (sig !== savedFilesSig) entries.push([FILES_KEY, filesData]);
   savedFilesSig = sig;
-  const nextSigs = {};
-  Object.entries(globalAnnotations).forEach(([g, list]) => {
-    if (!Array.isArray(list)) return;
-    nextSigs[g] = inkSig(list);
-    if (inkSigs[g] !== nextSigs[g]) entries.push([INK_PREFIX + g, list]);
-  });
-  const prevSigs = inkSigs;
-  inkSigs = nextSigs;
   idbPut(entries).then(() => showSaveWarning('')).catch(e => {
     savedFilesSig = '';
-    inkSigs = {};
     console.warn('IndexedDB error:', e);
     showSaveWarning('⚠️ آخر تغيير ما اتحفظش — صدّر نسخة دلوقتي');
   });
@@ -845,6 +850,7 @@ function setViewUI(view) {
   document.getElementById('file-select').style.display = view === 'all' ? '' : 'none';
   document.getElementById('reset-btn').textContent = view === 'all' ? '↺ Reset File' : '↺ Reset Favs';
   document.getElementById('export-pdf-btn').style.display = view === 'all' ? 'none' : 'block';
+  document.getElementById('shuffle-btn').style.display = document.getElementById('unshuffle-btn').style.display = view === 'all' ? '' : 'none';
 }
 
 async function loadState() {
@@ -863,17 +869,9 @@ async function loadState() {
     fileCounter = state.fileCounter || 0; currentFileId = state.currentFileId || null;
     globalAnswers = state.globalAnswers || {}; scrollPositions = state.scrollPositions || {};
     renderedCounts = state.renderedCounts || {};
+    shuffleOrders = state.shuffleOrders || {};
 
-    // النسخ القديمة: الرسم جوه state نفسها. الجديدة: كل كارت في مفتاح لوحده
-    if (state.globalAnnotations) { globalAnnotations = state.globalAnnotations; inkSigs = {}; }
-    else {
-      const ids = (state.inkIds || []).filter(g => allFiles[g.split('-')[0]]);
-      const raw = await idbGetMany(ids.map(g => INK_PREFIX + g));
-      globalAnnotations = {};
-      ids.forEach(g => { if (Array.isArray(raw[INK_PREFIX + g])) globalAnnotations[g] = raw[INK_PREFIX + g]; });
-      inkSigs = Object.fromEntries(Object.entries(globalAnnotations).map(([g, l]) => [g, inkSig(l)]));
-      if (ids.some(g => !globalAnnotations[g])) { loadFailed = true; throw new Error('missing ink'); }
-    }
+    globalAnnotations = state.globalAnnotations || {};
     Object.keys(globalAnnotations).forEach(k => { if (!Array.isArray(globalAnnotations[k])) delete globalAnnotations[k]; });
     globalFavourites = new Set(state.globalFavourites || []);
 
@@ -949,7 +947,7 @@ document.getElementById('home-logo').addEventListener('click', () => {
 
 document.getElementById('clear-all-data').addEventListener('click', async () => {
   if (confirm("Are you sure you want to delete all uploaded files, drawings, and answers?")) {
-    await idbDel(STORAGE_KEY); await idbDel(FILES_KEY); for (const g of Object.keys(inkSigs)) await idbDel(INK_PREFIX + g); location.reload();
+    await idbDel(STORAGE_KEY); await idbDel(FILES_KEY); location.reload();
   }
 });
 
@@ -1037,7 +1035,7 @@ function updateTapLamp(justInked) {
 function clearDrawings() {
   const scope = currentView === 'fav'
     ? Array.from(globalFavourites)
-    : (filesData[currentFileId]?.questions || []).map((_, i) => `${currentFileId}-${i}`);
+    : questionOrder(currentFileId).map(i => `${currentFileId}-${i}`);
   const ids = scope.filter(g => globalAnnotations[g]?.length);
   if (!ids.length) { showToast('مفيش رسومات تتمسح', 2000); return; }
   const where = currentView === 'fav' ? 'في المفضلة كلها' : 'في الملف ده كله';
@@ -1155,8 +1153,8 @@ function loadMoreCards(amount = CHUNK_SIZE) {
   if (currentView === 'all' && currentFileId && filesData[currentFileId]) {
     const questions = filesData[currentFileId].questions;
     totalAvailable = questions.length;
-    itemsToRender = questions.slice(currentCount, currentCount + amount).map((item, idx) => ({
-      item, fId: currentFileId, qIdx: currentCount + idx
+    itemsToRender = questionOrder(currentFileId).slice(currentCount, currentCount + amount).map(qIdx => ({
+      item: questions[qIdx], fId: currentFileId, qIdx
     }));
   } else if (currentView === 'fav') {
     const favArray = Array.from(globalFavourites);
@@ -1241,7 +1239,7 @@ function makeCard(item, fId, qIdx) {
 
   const header = document.createElement('div'); header.className = 'q-header';
   const numWrap = document.createElement('div'); numWrap.style.display = 'flex'; numWrap.style.flexDirection = 'column'; numWrap.style.alignItems = 'flex-start'; numWrap.style.flexShrink = '0';
-  const num = document.createElement('div'); num.className = 'q-num'; num.textContent = `Q${qIdx + 1}`;
+  const num = document.createElement('div'); num.className = 'q-num'; num.textContent = `Q${currentView === 'all' ? questionOrder(fId).indexOf(qIdx) + 1 : qIdx + 1}`;
   numWrap.appendChild(num);
 
   const qText = document.createElement('div'); qText.className = 'q-text'; qText.textContent = item.q;
@@ -1830,7 +1828,7 @@ function placeNext() {
 function updateNextRing() {
   const ids = currentView === 'fav'
     ? Array.from(globalFavourites).filter(g => { const [f, i] = g.split('-'); return filesData[f]?.questions[+i]; })
-    : (filesData[currentFileId]?.questions || []).map((_, i) => `${currentFileId}-${i}`);
+    : questionOrder(currentFileId).map(i => `${currentFileId}-${i}`);
   const left = ids.filter(g => !globalAnswers[g]).length;
   const next = document.getElementById('next-btn');
   next.style.setProperty('--done', ids.length ? Math.round((ids.length - left) / ids.length * 100) : 0);
@@ -1882,6 +1880,7 @@ document.getElementById('tab-all').addEventListener('click', () => {
   document.getElementById('file-select').style.display = '';
   document.getElementById('reset-btn').textContent = '↺ Reset File';
   document.getElementById('export-pdf-btn').style.display = 'none';
+  document.getElementById('shuffle-btn').style.display = document.getElementById('unshuffle-btn').style.display = '';
   initView(currentFileId);
   setTimeout(saveState, 100);
 });
@@ -1894,41 +1893,33 @@ document.getElementById('tab-fav').addEventListener('click', () => {
   document.getElementById('file-select').style.display = 'none';
   document.getElementById('reset-btn').textContent = '↺ Reset Favs';
   document.getElementById('export-pdf-btn').style.display = 'block';
+  document.getElementById('shuffle-btn').style.display = document.getElementById('unshuffle-btn').style.display = 'none';
   initView('fav');
   setTimeout(saveState, 100);
 });
 
 document.getElementById('reset-btn').addEventListener('click', () => {
-  if (!confirm('Reset answers for this view? (Drawings are kept)')) return;
-  
-  if (currentView === 'all') {
-    const qCount = filesData[currentFileId].questions.length;
-    for(let i=0; i<qCount; i++) forgetAnswer(`${currentFileId}-${i}`);
-  } else {
-    globalFavourites.forEach(forgetAnswer);
-  }
-  
-  document.querySelectorAll('.q-card').forEach(card => {
-    const gId = card.dataset.gid;
-    if (currentView === 'all' && !gId.startsWith(currentFileId+'-')) return;
-    if (currentView === 'fav' && !globalFavourites.has(gId)) return;
+  const all = currentView === 'all';
+  if (!confirm(all ? 'Reset this file? Answers and drawings will be erased, and the original order restored.'
+                   : 'Reset Favourites? Answers and drawings will be erased.')) return;
+  document.getElementById('menu').classList.remove('open');
 
-    card.classList.remove('answered-correct', 'answered-wrong');
-    card.querySelectorAll('.choice-btn').forEach(btn => {
-      btn.disabled = false; btn.classList.remove('correct', 'wrong', 'just-correct');
-    });
-    const exp = card.querySelector('.q-exp');
-    if (exp) exp.classList.remove('visible', 'force-visible');
-    const expBtn = card.querySelector('.exp-btn');
-    if (expBtn) expBtn.classList.remove('active');
-    
-    requestAnimationFrame(() => {
-      const cv = document.getElementById(`cv-${gId}`);
-      if (cv) resizeCanvas(card, cv, gId);
-    });
+  const scope = all
+    ? filesData[currentFileId].questions.map((_, i) => `${currentFileId}-${i}`)
+    : Array.from(globalFavourites);
+  scope.forEach(g => {
+    forgetAnswer(g);
+    if (globalAnnotations[g]?.length) {
+      delete globalAnnotations[g];
+      annotationTombstones[g] = nextStrokeTs();
+    }
   });
+  if (all) delete shuffleOrders[currentFileId];
 
-  updateStats(); saveState(); 
+  lastNext = null;
+  hideUndo();
+  initView(all ? currentFileId : 'fav', true);
+  updateStats(); saveState();
 });
 
 // ═══════════════════════════════════════════
@@ -2495,7 +2486,7 @@ let lastNext = null; // آخر سؤال وقفنا عنده ومكان الصف�
 function goNextUnanswered() {
   const ids = currentView === 'fav'
     ? Array.from(globalFavourites).filter(g => { const [f, i] = g.split('-'); return filesData[f]?.questions[+i]; })
-    : (filesData[currentFileId]?.questions || []).map((_, i) => `${currentFileId}-${i}`);
+    : questionOrder(currentFileId).map(i => `${currentFileId}-${i}`);
   const bar = document.querySelector('.topbar');
   const statsH = bar.querySelector('.stats-bar').offsetHeight + 1;
   // مستوى العين: حوالي ربع الشاشة من فوق
@@ -2606,11 +2597,11 @@ function exportData() {
 }
 
 function resetAllData() {
-  filesData = {}; fileOrder = []; fileCounter = 0; currentFileId = null;
+  filesData = {}; fileOrder = []; fileCounter = 0; currentFileId = null; shuffleOrders = {};
   globalAnswers = {}; globalAnnotations = {}; globalFavourites = new Set();
   scrollPositions = {}; renderedCounts = {};
   answerTimestamps = {}; favTimestamps = {}; annotationTombstones = {}; fileTombstones = {};
-  deletedStrokes = {}; savedFilesSig = ''; Object.keys(inkSigs).forEach(g => idbDel(INK_PREFIX + g).catch(() => {})); inkSigs = {};
+  deletedStrokes = {}; savedFilesSig = '';
 }
 
 // دمج بيانات مستوردة — بيحترم الحذف (tombstones) ويحسم التعارضات بالـ

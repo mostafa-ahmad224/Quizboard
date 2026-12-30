@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QuizBoard Pro v6.3</title>
+<title>QuizBoard Pro - Snapshot 016</title>
 <style>
   :root {
     --bg:       #161a20;
@@ -443,18 +443,24 @@
   .pt-preview-wrap { justify-content: center; width: 34px; height: 34px; margin: 0; }
   .pt-input-badge { margin: 0; font-size: .8rem; padding: 1px 8px; }
 
+  /* زرار السؤال التالي: دايرة عائمة تتسحب، حواليها حلقة التقدم */
   #next-btn {
-    position: fixed; z-index: 340; bottom: 14px; left: 14px; min-height: 48px; padding: 0 18px;
-    border-radius: 24px; border: 1px solid var(--teal-mid); background: var(--card); color: var(--teal);
-    font: 600 .95rem var(--sans); box-shadow: 0 6px 20px #00000040; cursor: pointer;
+    position: fixed; z-index: 340; left: 14px; top: 55%; width: 64px; height: 64px; padding: 0; border: none; border-radius: 50%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: conic-gradient(var(--teal) calc(var(--done, 0) * 1%), var(--border) 0);
+    color: var(--teal); font: 700 .72rem var(--sans); cursor: pointer; touch-action: none; user-select: none;
+    box-shadow: 0 6px 18px #00000040; transition: transform .15s ease;
   }
-  #next-btn.right { left: auto; right: 14px; }
-  @media (max-width: 480px) {
-    .pen-toolbar .pt-btn { width: 40px; height: 46px; }
-    .pen-toolbar.bottom { gap: 1px; padding: 4px; flex-wrap: nowrap; }
-    .pen-toolbar .pt-btn small { font-size: .52rem; white-space: nowrap; }
-    .pt-input-badge { display: none; }
-  }
+  #next-btn::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: var(--card); }
+  #next-btn svg, #next-btn span { position: relative; pointer-events: none; }
+  #next-btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  #next-btn span { line-height: 1; color: var(--muted); }
+  #next-btn:active { transform: scale(.92); }
+  #next-btn.dragging { transform: scale(1.12); transition: none; }
+  #next-btn.done { color: var(--green); }
+  #next-btn.ready svg { animation: nudge .7s ease-in-out 2; }
+  @keyframes nudge { 50% { transform: translateY(4px); } }
+  @media (prefers-reduced-motion: reduce) { #next-btn.ready svg { animation: none; } }
   @media (max-width: 649px) { .zoom-group, .topbar .logo { display: none; } }
   @media (prefers-reduced-motion: reduce) { .topbar { transition: none; } .choice-btn.just-correct { animation: none; } }
   /* ═══ reading typography (Source Sans 3, SIL OFL) ═══
@@ -570,7 +576,9 @@
     <div class="pt-pop" id="pop-color"><div id="pt-colors"></div></div>
     <div class="pt-pop" id="pop-size"><div id="pt-sizes"></div></div>
   </div>
-  <button id="next-btn" title="Jump to the next unanswered question">Next ↓</button>
+  <button id="next-btn" title="السؤال التالي (اسحب لتغيير المكان)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path id="next-icon" d="M6 5l6 6 6-6M6 13l6 6 6-6"/></svg><span id="next-left"></span>
+  </button>
 
   <div id="quiz-scroll-x">
     <div class="quiz-body" id="quiz-body">
@@ -780,7 +788,7 @@ function saveState() {
     smartCircle: PEN.smartCircle, penPanelOpen: PEN.isPanelOpen,
     penColor: PEN.color, penSize: PEN.size, penEraser: PEN.eraser, penDrawMode: PEN.drawMode,
     forceRedOnWrong: PEN.forceRedOnWrong,
-    uiScale: UI.scale, penSide: UI.penSide, scrollZoom: currentZoom,
+    uiScale: UI.scale, penSide: UI.penSide, nextPos: UI.nextPos, scrollZoom: currentZoom,
     answerTimestamps, favTimestamps, annotationTombstones, deletedStrokes, fileTombstones, maxSeenTs
   };
   document.getElementById('clear-all-data').style.display = fileOrder.length ? 'block' : 'none';
@@ -850,6 +858,7 @@ async function loadState() {
 
     if (state.uiScale) UI.scale = state.uiScale;
     if (state.penSide) UI.penSide = state.penSide;
+    if (state.nextPos) UI.nextPos = state.nextPos;
     applyQuizBodyZoom();
     const zr = currentZoom / (state.scrollZoom || Math.min(1, window.innerWidth / 650));
     Object.keys(scrollPositions).forEach(k => scrollPositions[k] *= zr);
@@ -1398,9 +1407,9 @@ function showUndoBar(text, stillValid, run) {
   bar.classList.add('show');
   const dock = document.getElementById('pen-toolbar');
   let lift = PEN.isPanelOpen && dock.classList.contains('bottom') ? dock.offsetHeight + 16 : 14;
-  // narrow screens: sit above the Next button instead of covering it
-  const next = document.getElementById('next-btn');
-  if ((window.innerWidth - bar.offsetWidth) / 2 < next.offsetWidth + 20) lift = Math.max(lift, parseFloat(next.style.bottom || 14) + next.offsetHeight + 8);
+  const n = document.getElementById('next-btn').getBoundingClientRect();
+  const half = bar.offsetWidth / 2, mid = window.innerWidth / 2, barTop = window.innerHeight - lift - bar.offsetHeight;
+  if (n.right > mid - half && n.left < mid + half && n.bottom > barTop && n.top < window.innerHeight - lift) lift = window.innerHeight - n.top + 8;
   bar.style.bottom = lift + 'px';
   document.getElementById('toast').style.bottom = lift + 66 + 'px';
 }
@@ -1416,6 +1425,9 @@ function showUndo(info) {
   showUndoBar(`Q${+info.globalId.split('-')[1] + 1}: اخترت ${info.letter}`,
     () => globalAnswers[info.globalId] === info.letter,
     () => revertAnswer(info));
+  // اتجاوب: السهم يشاور إن التالي جاهز
+  const next = document.getElementById('next-btn');
+  next.classList.remove('ready'); void next.offsetWidth; next.classList.add('ready');
 }
 
 function revertAnswer({ globalId, addedFav, strokeId }) {
@@ -1763,7 +1775,38 @@ function forgetAnswer(gId) {
   answerTimestamps[gId] = nextStrokeTs();
 }
 
+// المكان: اللي المستخدم سحبه ليه، وإلا جنب الكارت في ارتفاع الإيد
+function placeNext() {
+  const next = document.getElementById('next-btn'), dock = document.getElementById('pen-toolbar');
+  const vw = document.documentElement.clientWidth || window.innerWidth, vh = window.innerHeight, size = 64;
+  const margin = (vw - 605 * currentZoom) / 2;
+  let x, y;
+  if (UI.nextPos) { x = UI.nextPos.x * vw; y = UI.nextPos.y * vh; }
+  else {
+    const gap = margin >= size + 20 ? margin - size - 14 : 6;
+    x = UI.penSide === 'left' ? vw - gap - size : gap;
+    y = vh * (margin >= size + 20 ? 0.55 : 0.7);
+  }
+  const floor = PEN.isPanelOpen && dock.classList.contains('bottom') ? dock.offsetHeight + 16 : 8;
+  next.style.left = Math.max(4, Math.min(x, vw - size - 4)) + 'px';
+  next.style.top  = Math.max(48, Math.min(y, vh - size - floor)) + 'px';
+}
+
+function updateNextRing() {
+  const ids = currentView === 'fav'
+    ? Array.from(globalFavourites).filter(g => { const [f, i] = g.split('-'); return filesData[f]?.questions[+i]; })
+    : (filesData[currentFileId]?.questions || []).map((_, i) => `${currentFileId}-${i}`);
+  const left = ids.filter(g => !globalAnswers[g]).length;
+  const next = document.getElementById('next-btn');
+  next.style.setProperty('--done', ids.length ? Math.round((ids.length - left) / ids.length * 100) : 0);
+  next.classList.toggle('done', !left);
+  document.getElementById('next-left').textContent = left;
+  document.getElementById('next-icon').setAttribute('d', left ? 'M6 5l6 6 6-6M6 13l6 6 6-6' : 'M5 12l5 5 9-10');
+  next.setAttribute('aria-label', `السؤال التالي، فاضل ${left}`);
+}
+
 function updateStats() {
+  updateNextRing();
   let total = 0, correct = 0, wrong = 0, answeredCount = 0;
 
   if (currentView === 'all' && currentFileId && filesData[currentFileId]) {
@@ -2356,16 +2399,13 @@ function visualRect(el) {
 // pen tools sit in the side margin; on narrow (portrait) screens they move to the bottom
 function layoutDock() {
   const tb = document.getElementById('pen-toolbar');
-  const next = document.getElementById('next-btn');
   const vw = document.documentElement.clientWidth || window.innerWidth;
   const margin = (vw - 605 * currentZoom) / 2;
   const bottom = margin < 76 || window.innerHeight < 520;
   tb.classList.toggle('bottom', bottom);
   tb.classList.toggle('left', !bottom && UI.penSide === 'left');
-  next.classList.toggle('right', UI.penSide === 'left');
   const open = bottom && PEN.isPanelOpen;
-  const overlaps = open && (vw - tb.offsetWidth) / 2 < next.offsetWidth + 20;
-  next.style.bottom = (overlaps ? tb.offsetHeight + 16 : 14) + 'px';
+  placeNext();
   // room to scroll the last card above the bottom toolbar
   document.getElementById('quiz-body').style.paddingBottom = open ? (tb.offsetHeight + 80) / currentZoom + 'px' : '';
 }
@@ -2424,7 +2464,7 @@ function goNextUnanswered() {
   const bar = document.querySelector('.topbar');
   const statsH = bar.querySelector('.stats-bar').offsetHeight + 1;
   // مستوى العين: حوالي ربع الشاشة من فوق
-  const eye = Math.max(statsH + 16, Math.round(window.innerHeight * 0.22));
+  const eye = Math.max(statsH + 16, Math.round(window.innerHeight * 0.15));
   const line = Math.max(eye, bar.classList.contains('bar-hidden') ? 0 : bar.offsetHeight) + 30;
   // first card that starts below the reading line
   let from = ids.findIndex(g => { const c = document.getElementById(`card-${g}`); return c && visualRect(c).top > line; });
@@ -2448,7 +2488,32 @@ function goNextUnanswered() {
   lastNext = { id: target, y, t: Date.now() };
   window.scrollTo({ top: y, behavior: 'smooth' });
 }
-document.getElementById('next-btn').addEventListener('click', goNextUnanswered);
+// ضغطة = السؤال التالي ، سحب = نقل الزرار ويفضل مكانه
+(() => {
+  const next = document.getElementById('next-btn');
+  let start = null, dragged = false;
+  next.addEventListener('pointerdown', e => {
+    const r = next.getBoundingClientRect();
+    start = { x: e.clientX, y: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top };
+    dragged = false;
+    next.setPointerCapture(e.pointerId);
+  });
+  next.addEventListener('pointermove', e => {
+    if (!start || (!dragged && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 12)) return;
+    dragged = true;
+    next.classList.add('dragging');
+    UI.nextPos = { x: (e.clientX - start.dx) / document.documentElement.clientWidth, y: (e.clientY - start.dy) / window.innerHeight };
+    placeNext();
+  });
+  const drop = () => {
+    start = null;
+    next.classList.remove('dragging');
+    if (dragged) saveState();
+  };
+  next.addEventListener('pointerup', drop);
+  next.addEventListener('pointercancel', drop);
+  next.addEventListener('click', () => { if (!dragged) goNextUnanswered(); dragged = false; });
+})();
 
 function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 

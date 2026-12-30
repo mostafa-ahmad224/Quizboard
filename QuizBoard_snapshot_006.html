@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QuizBoard Pro v6.2</title>
+<title>QuizBoard Pro - Snapshot 006</title>
 <style>
   :root {
     --bg:       #0f1623;
@@ -276,7 +276,6 @@
   .q-text { font-size: 1rem; line-height: 1.65; flex: 1; }
   .q-actions { display: flex; align-items: center; gap: .5rem; flex-shrink: 0; margin-top: 1px; }
 
-  .q-img { display:block; max-width:100%; max-height:340px; margin:.6rem auto .2rem; border-radius:8px; background:#fff; pointer-events:none; user-select:none; -webkit-user-drag:none; }
   .fav-btn, .exp-btn {
     background: none; border: none; font-size: 1.1rem; cursor: pointer;
     color: var(--muted); transition: color .15s, transform .15s; padding: 2px; z-index: 10; position: relative;
@@ -401,11 +400,11 @@
 <div id="upload-screen">
   <button class="icon-btn" id="sync-btn-home" title="Sync between devices">🔄 مزامنة</button>
   <div class="logo">Quiz<span>Board</span> Pro</div>
-  <p class="tagline">Upload multiple <code>.txt</code> or quiz <code>.pdf</code> files and start practising.</p>
+  <p class="tagline">Upload multiple <code>.txt</code> files and start practising.</p>
   <div class="drop-zone" id="drop-zone">
-    <input type="file" id="file-input" accept=".txt,.pdf" multiple>
+    <input type="file" id="file-input" accept=".txt" multiple>
     <span class="drop-icon">📄</span>
-    <h2>Drop your .txt / .pdf files here</h2>
+    <h2>Drop your .txt files here</h2>
     <p>or click to browse</p>
   </div>
   <div style="display:flex; gap:10px;">
@@ -421,7 +420,7 @@
       <select id="file-select" class="file-select" title="Switch File"></select>
       <button class="icon-btn" id="add-file-btn"    title="Add more files">➕</button>
       <button class="icon-btn" id="delete-file-btn" title="Delete current file" style="color:#e05c5c">🗑</button>
-      <input type="file" id="add-file-input" accept=".txt,.pdf" multiple style="display:none">
+      <input type="file" id="add-file-input" accept=".txt" multiple style="display:none">
       <button class="icon-btn" id="sync-btn" title="Sync between devices">🔄</button>
       <button class="icon-btn" id="theme-btn" title="Toggle Light/Dark Mode" style="margin-left:auto">☀️</button>
     </div>
@@ -573,7 +572,6 @@ let isRenderingChunk = false;
 
 let isDrawing = false;
 let lastX = 0, lastY = 0;
-let lastSX = 0, lastSY = 0; // آخر نقطة اتخزنت فعلاً في الـ stroke (للفلترة)
 let activeGlobalId = null; 
 let currentStrokePoints = []; 
 let currentStroke = null;
@@ -718,7 +716,6 @@ async function loadState() {
       const select = document.getElementById('file-select');
       select.innerHTML = '';
       fileOrder.forEach(fId => {
-        if (!filesData[fId]) return; // تجاهل أي ID فيه تلف في الـ state
         const opt = document.createElement('option');
         opt.value = fId; opt.textContent = filesData[fId].name;
         select.appendChild(opt);
@@ -872,10 +869,9 @@ function parseQuestions(text) {
   for (const block of text.split(/={3,}/)) {
     const lines = block.trim().split('\n').map(l => l.trim()).filter(Boolean);
     if (!lines.length) continue;
-    let exp = '', img = '', qLine = '', pastFirst = false; const optLines = [];
+    let exp = '', qLine = '', pastFirst = false; const optLines = [];
     for (const line of lines) {
       if (/^exp:/i.test(line)) { exp = line.replace(/^exp:\s*/i, ''); continue; }
-      if (/^img:/i.test(line)) { img = line.replace(/^img:\s*/i, ''); continue; }
       if (!pastFirst) { qLine = line; pastFirst = true; continue; }
       optLines.push(line);
     }
@@ -887,7 +883,7 @@ function parseQuestions(text) {
       choices.push({ l, t });
       if (isCorrect && !correct) correct = l;
     });
-    if (qLine && choices.length && correct) result.push({ q: qLine, choices, correct, exp: exp.trim(), img });
+    if (qLine && choices.length && correct) result.push({ q: qLine, choices, correct, exp: exp.trim() });
   }
   return result;
 }
@@ -923,7 +919,6 @@ function initView(viewType, resetScroll = false) {
 
 function loadMoreCards(amount = CHUNK_SIZE) {
   isRenderingChunk = true;
-  try {
   const body = document.getElementById('quiz-body');
   const loader = document.getElementById('infinite-loader');
   
@@ -948,7 +943,7 @@ function loadMoreCards(amount = CHUNK_SIZE) {
     } else {
        itemsToRender = favArray.slice(currentCount, currentCount + amount).map(globalId => {
           const [fId, qIdxStr] = globalId.split('-');
-          return { item: filesData[fId]?.questions[parseInt(qIdxStr)], fId, qIdx: parseInt(qIdxStr) };
+          return { item: filesData[fId].questions[parseInt(qIdxStr)], fId, qIdx: parseInt(qIdxStr) };
        }).filter(x => x.item);
     }
   }
@@ -972,11 +967,7 @@ function loadMoreCards(amount = CHUNK_SIZE) {
   } else {
     setTimeout(() => loader.classList.remove('active'), 300);
   }
-  } catch (e) {
-    console.error('[loadMoreCards] render error:', e);
-  } finally {
-    isRenderingChunk = false;
-  }
+  isRenderingChunk = false;
 }
 
 function makeCard(item, fId, qIdx) {
@@ -1053,14 +1044,12 @@ function makeCard(item, fId, qIdx) {
   const expDiv = document.createElement('div'); expDiv.className = 'q-exp' + (answered && !isCorrect ? ' visible' : '');
   if (item.exp) expDiv.innerHTML = '<strong>Explanation:</strong> ' + escHtml(item.exp);
 
-  content.appendChild(header);
-  if (item.img) { const im = document.createElement('img'); im.className = 'q-img'; im.src = item.img; im.draggable = false; content.appendChild(im); }
-  content.appendChild(choicesDiv);
+  content.appendChild(header); content.appendChild(choicesDiv);
   if (item.exp) content.appendChild(expDiv);
 
   if (currentView === 'fav') {
     const fileBadge = document.createElement('div'); fileBadge.className = 'q-file-badge';
-    fileBadge.textContent = filesData[fId]?.name ?? fId; content.appendChild(fileBadge);
+    fileBadge.textContent = filesData[fId].name; content.appendChild(fileBadge);
   }
 
   const canvasContainer = document.createElement('div');
@@ -1187,7 +1176,6 @@ function attachDrawingListeners(card, globalId) {
     activeGlobalId = globalId;
     lastX = e.clientX - _rect.left;
     lastY = e.clientY - _rect.top;
-    lastSX = lastX; lastSY = lastY;
 
     // ── لو السؤال اتجاوب غلط والـ toggle شغال، نجبر اللون أحمر (إلا في وضع الممحاة) ──
     let strokeColor = PEN.color;
@@ -1238,12 +1226,9 @@ function attachDrawingListeners(card, globalId) {
       currentStrokePoints.push({ x: ev.clientX, y: ev.clientY });
 
       // خزّن نقطة بس لو اتحرك فعلاً (يمنع جمع نقاط متكررة)
-      // الفلترة بالنسبة لآخر نقطة متخزنة (مش آخر event) — عشان الكتابة البطيئة
-      // على 240Hz ما تضيعش نقاطها لأن حركة كل event أقل من 1px
-      const dx = x - lastSX, dy = y - lastSY;
+      const dx = x - lastX, dy = y - lastY;
       if (dx * dx + dy * dy > 1) {
         currentStroke.points.push({ x: x / _W, y: y / _W });
-        lastSX = x; lastSY = y;
       }
 
       // اضغط segment في الـ queue — مقلوب للـ DOM canvas space
@@ -1290,18 +1275,6 @@ function attachDrawingListeners(card, globalId) {
 
     if (!PEN.isPanelOpen) { currentStroke = null; return; }
 
-    // 1) احفظ الخط الأول في globalAnnotations (قبل أي إعادة رسم)
-    if (currentStroke && currentStroke.points.length >= 1) {
-      if (!Array.isArray(globalAnnotations[globalId])) globalAnnotations[globalId] = [];
-      currentStroke.points = currentStroke.points.map(p => ({
-        x: Math.round(p.x * 10000) / 10000,
-        y: Math.round(p.y * 10000) / 10000
-      }));
-      globalAnnotations[globalId].push(currentStroke);
-      const dot = document.getElementById(`ann-dot-${globalId}`);
-      if (dot) dot.classList.add('visible');
-    }
-    // 2) بعدها فقط نفّذ الدايرة الذكية → doAnswer
     if (PEN.smartCircle && !PEN.eraser && !globalAnswers[globalId]) {
       const circleParams = checkSmartCircle(currentStrokePoints);
       if (circleParams) {
@@ -1313,14 +1286,24 @@ function attachDrawingListeners(card, globalId) {
             if (letterSpan) {
               const letter = letterSpan.textContent.replace('.', '').trim().toLowerCase();
               const [fId, qIdxStr] = globalId.split('-');
-              const correctLetter = filesData[fId]?.questions[parseInt(qIdxStr)]?.correct;
-              if (correctLetter) doAnswer(globalId, letter, correctLetter);
+              const correctLetter = filesData[fId].questions[parseInt(qIdxStr)].correct;
+              doAnswer(globalId, letter, correctLetter);
             }
           }
         }
       }
     }
 
+    if (currentStroke && currentStroke.points.length >= 1) {
+      if (!Array.isArray(globalAnnotations[globalId])) globalAnnotations[globalId] = [];
+      currentStroke.points = currentStroke.points.map(p => ({
+        x: Math.round(p.x * 10000) / 10000,
+        y: Math.round(p.y * 10000) / 10000
+      }));
+      globalAnnotations[globalId].push(currentStroke);
+      const dot = document.getElementById(`ann-dot-${globalId}`);
+      if (dot) dot.classList.add('visible');
+    }
     currentStroke = null;
     saveState();
   };
@@ -1367,27 +1350,16 @@ function toggleFav(globalId) {
   if (globalFavourites.has(globalId)) { globalFavourites.delete(globalId); } 
   else { globalFavourites.add(globalId); }
   
-  const isFav = globalFavourites.has(globalId);
   const card = document.getElementById(`card-${globalId}`);
   if (card) {
-    card.classList.toggle('is-favourite', isFav);
+    card.classList.toggle('is-favourite', globalFavourites.has(globalId));
     const btn = card.querySelector('.fav-btn');
-    if (btn) btn.classList.toggle('active', isFav);
+    if (btn) btn.classList.toggle('active', globalFavourites.has(globalId));
   }
   
-  // لو في وضع المفضلة وشلّنا السؤال: نشيل الكارت من DOM فوراً
-  if (currentView === 'fav' && !isFav && card) {
-    cardResizeObserver.unobserve(card);
-    lazyCanvasObserver.unobserve(card);
-    card.remove();
+  if (currentView === 'fav' && globalFavourites.size === 0) {
+     document.getElementById('fav-empty-msg').style.display = 'block';
   }
-
-  // نحدّث رسالة "لا يوجد مفضلات" بناءً على الوضع الفعلي
-  if (currentView === 'fav') {
-    document.getElementById('fav-empty-msg').style.display =
-      globalFavourites.size === 0 ? 'block' : 'none';
-  }
-
   updateStats(); saveState();
 }
 
@@ -1407,7 +1379,7 @@ function updateStats() {
     globalFavourites.forEach(gId => {
       const ans = globalAnswers[gId];
       const [fId, qIdxStr] = gId.split('-');
-      const item = filesData[fId]?.questions[parseInt(qIdxStr, 10)];
+      const item = filesData[fId].questions[parseInt(qIdxStr, 10)];
       if (ans && item) { answeredCount++; if (ans === item.correct) correct++; else wrong++; }
     });
   }
@@ -1664,8 +1636,6 @@ function deleteCurrentFile() {
   const prefix = fId + '-';
   Object.keys(globalAnswers).forEach(k => { if (k.startsWith(prefix)) delete globalAnswers[k]; });
   Object.keys(globalAnnotations).forEach(k => { if (k.startsWith(prefix)) delete globalAnnotations[k]; });
-  Object.keys(answerTimestamps).forEach(k => { if (k.startsWith(prefix)) delete answerTimestamps[k]; });
-  Object.keys(favTimestamps).forEach(k => { if (k.startsWith(prefix)) delete favTimestamps[k]; });
   globalFavourites.forEach(gId => { if (gId.startsWith(prefix)) globalFavourites.delete(gId); });
 
   // ── أزيل من الـ select ──────────────────────
@@ -1692,169 +1662,6 @@ document.getElementById('delete-file-btn').addEventListener('click', deleteCurre
 
 document.getElementById('file-select').addEventListener('change', e => { switchFile(e.target.value); });
 
-// ════════════════════════════════════════════════════════════════
-//  PDF → QUIZ TEXT  (Microsoft Forms "Review" PDFs)
-//  الإجابة الصح = دايرة الـ radio المتعبية (shape مش نص) → بنقراها من صورة الصفحة
-// ════════════════════════════════════════════════════════════════
-const PDFJS_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
-function loadPdfJs() {
-  if (window.pdfjsLib) return Promise.resolve();
-  return new Promise((res, rej) => {
-    const s = document.createElement('script');
-    s.src = PDFJS_CDN + 'pdf.min.js';
-    s.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_CDN + 'pdf.worker.min.js'; res(); };
-    s.onerror = () => rej(new Error('Could not load pdf.js (internet needed the first time)'));
-    document.head.appendChild(s);
-  });
-}
-
-async function pdfToQuizText(pdf, makeCanvas, OPS) {
-  const SCALE = 2, AR_GAP = 1.2;
-  const isAr = s => /[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(s);
-  const clean = s => s
-    .replace(/[\p{Extended_Pictographic}\p{Emoji_Modifier}\u200D\uFE0F▼▾]/gu, '')
-    .replace(/\s+/g, ' ').trim();
-  const qs = []; let cur = null;
-
-  for (let p = 1; p <= pdf.numPages; p++) {
-    const page = await pdf.getPage(p);
-    const vp = page.getViewport({ scale: SCALE });
-    const cv = makeCanvas(vp.width, vp.height);
-    const ctx = cv.getContext('2d', { willReadFrequently: true });
-    await page.render({ canvasContext: ctx, viewport: vp }).promise;
-    const img = ctx.getImageData(0, 0, cv.width, cv.height).data;
-
-    // radios: vertical runs of gray pixels in the radio column (x 54-62.5pt)
-    const isGray = i => img[i] < 248 && Math.abs(img[i] - img[i + 1]) < 8 && Math.abs(img[i + 1] - img[i + 2]) < 8;
-    const rowGray = y => {
-      let n = 0;
-      for (let x = Math.round(54 * SCALE); x < Math.round(62.5 * SCALE); x++) if (isGray((y * cv.width + x) * 4)) n++;
-      return n;
-    };
-    const radios = []; let start = -1;
-    for (let y = 0; y <= cv.height; y++) {
-      const on = y < cv.height && rowGray(y) >= 1;
-      if (on && start < 0) start = y;
-      if (!on && start >= 0) {
-        if (y - start >= 14) radios.push({ top: start / SCALE, bottom: y / SCALE, selected: rowGray(Math.round((start + y) / 2)) >= 10 });
-        start = -1;
-      }
-    }
-
-    // figures: exact image boxes from the PDF's operator list (pt, top-origin)
-    const figs = []; const H = page.view[3] - page.view[1];
-    {
-      const ol = await page.getOperatorList(); let m = [1, 0, 0, 1, 0, 0]; const st = [];
-      const mul = (a, c) => [a[0]*c[0]+a[1]*c[2], a[0]*c[1]+a[1]*c[3], a[2]*c[0]+a[3]*c[2], a[2]*c[1]+a[3]*c[3], a[4]*c[0]+a[5]*c[2]+c[4], a[4]*c[1]+a[5]*c[3]+c[5]];
-      ol.fnArray.forEach((fn, k) => {
-        if (fn === OPS.save) st.push(m.slice());
-        else if (fn === OPS.restore) m = st.pop() || [1, 0, 0, 1, 0, 0];
-        else if (fn === OPS.transform) m = mul(ol.argsArray[k], m);
-        else if (fn === OPS.paintImageXObject || fn === OPS.paintInlineImageXObject) {
-          const arg = ol.argsArray[k][0];
-          const xs = [0, 1, 0, 1].map((u, i) => m[0]*u + m[2]*[0, 0, 1, 1][i] + m[4]);
-          const ys = [0, 1, 0, 1].map((u, i) => m[1]*u + m[3]*[0, 0, 1, 1][i] + m[5]);
-          const f = { x0: Math.min(...xs), x1: Math.max(...xs), top: H - Math.max(...ys), bottom: H - Math.min(...ys), name: typeof arg === 'string' ? arg : null, inline: typeof arg === 'string' ? null : arg };
-          if (f.x1 - f.x0 > 30 && f.bottom - f.top > 30) figs.push(f);
-        }
-      });
-    }
-    // the embedded image itself (native size, no cropping)
-    const figToDataURL = async f => {
-      const o = f.inline || await new Promise(res => page.objs.get(f.name, res));
-      const c = makeCanvas(o.width, o.height), cx = c.getContext('2d');
-      cx.fillStyle = '#fff'; cx.fillRect(0, 0, o.width, o.height);
-      if (o.bitmap) cx.drawImage(o.bitmap, 0, 0);
-      else {
-        const n = o.width * o.height, d = o.data, t = makeCanvas(o.width, o.height), tx = t.getContext('2d');
-        const im = tx.createImageData(o.width, o.height), px = im.data, rb = (o.width + 7) >> 3;
-        for (let i = 0; i < n; i++) {
-          let r, g, b, a = 255;
-          if (d.length === n * 4) { r = d[i*4]; g = d[i*4+1]; b = d[i*4+2]; a = d[i*4+3]; }
-          else if (d.length === n * 3) { r = d[i*3]; g = d[i*3+1]; b = d[i*3+2]; }
-          else if (d.length === n) r = g = b = d[i];
-          else { const x = i % o.width, y = (i - x) / o.width; r = g = b = (d[y * rb + (x >> 3)] >> (7 - (x & 7))) & 1 ? 255 : 0; }
-          px[i*4] = r; px[i*4+1] = g; px[i*4+2] = b; px[i*4+3] = a;
-        }
-        tx.putImageData(im, 0, 0); cx.drawImage(t, 0, 0);
-      }
-      return c.toDataURL('image/jpeg', 0.92);
-    };
-
-    // group text items into rows by y
-    const items = (await page.getTextContent()).items.filter(i => i.str.trim());
-    const rows = [];
-    for (const it of items) {
-      const y = vp.height / SCALE - it.transform[5];
-      let row = rows.find(r => Math.abs(r.y - y) < 3);
-      if (!row) rows.push(row = { y, items: [] });
-      row.items.push(it);
-    }
-    rows.sort((a, b) => a.y - b.y);
-
-    for (const r of rows) {
-      const latin = r.items.filter(i => !isAr(i.str)).sort((a, b) => a.transform[4] - b.transform[4]);
-      const arab = r.items.filter(i => isAr(i.str)).sort((a, b) => b.transform[4] - a.transform[4]);   // right → left
-      const text = clean(latin.map(i => i.str).join(' '));
-      let ar = '';
-      arab.forEach((it, k) => {
-        if (k && arab[k - 1].transform[4] - (it.transform[4] + it.width) > AR_GAP) ar += ' ';
-        ar += it.str;
-      });
-      ar = ar.normalize('NFKC').replace(/\s+/g, ' ').trim();
-
-      const rd = radios.find(z => !z.used && r.y >= z.top - 2 && r.y <= z.bottom + 1);
-      if (rd) rd.used = true;
-
-      if (/^(Correct|Incorrect)\s+[\d.]+\s*\/\s*[\d.]+\s+Points/i.test(text)) { cur = { q: '', opts: [], exp: [], img: '', headY: r.y, headPage: p }; qs.push(cur); continue; }
-      if (!cur) continue;
-      if (ar) cur.exp.push(ar);
-      if (!text || text === '*' || text === 'Auto-graded' || /^\d+\s*\/\s*\d+\s*pt$/i.test(text) || (/^\d+$/.test(text) && !rd)) continue;
-
-      if (rd) {
-        if (!cur.opts.length) {
-          const lo = cur.headPage === p ? cur.headY : 0;
-          const mine = figs.filter(f => !f.used && (f.top + f.bottom) / 2 > lo && (f.top + f.bottom) / 2 < rd.top);
-          if (mine.length) {
-            mine.forEach(f => f.used = true);
-            const big = mine.reduce((m, f) => (f.x1 - f.x0) * (f.bottom - f.top) > (m.x1 - m.x0) * (m.bottom - m.top) ? f : m);
-            cur.img = await figToDataURL(big);
-          }
-        }
-        cur.opts.push({ t: text.replace(/^[a-eA-E][.),]\s*/, ''), ok: rd.selected });
-      } else if (cur.opts.length) cur.opts[cur.opts.length - 1].t += ' ' + text;      // wrapped option
-      else { cur.q += (cur.q ? ' ' : '') + text; }
-    }
-  }
-
-  const L = 'abcdefghij';
-  return qs.filter(q => q.q && q.opts.length).map(q =>
-    q.q.replace(/\s*\*$/, '') + '\n' +
-    (q.img ? 'Img: ' + q.img + '\n' : '') +
-    q.opts.map((o, i) => `${L[i]}. ${o.t}${o.ok ? '*' : ''}`).join('\n') + '\n' +
-    (q.exp.length ? 'Exp: ' + q.exp.join(' ') + '\n' : '') +
-    '=====\n'
-  ).join('');
-}
-
-async function readQuizText(file) {
-  if (!/\.pdf$/i.test(file.name)) {
-    return new Promise((res, rej) => {
-      const r = new FileReader();
-      r.onload = e => res(e.target.result);
-      r.onerror = () => rej(r.error);
-      r.readAsText(file, 'UTF-8');
-    });
-  }
-  showToast('⏳ Reading PDF: ' + file.name, 3000);
-  await loadPdfJs();
-  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
-  const text = await pdfToQuizText(pdf, (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, pdfjsLib.OPS);
-  const total = (text.match(/={5}/g) || []).length, ok = parseQuestions(text).length;
-  if (total && ok < total) showToast('⚠️ ' + (total - ok) + ' question(s) skipped — no marked answer found', 6000);
-  return text;
-}
-
 function processFiles(filesList) {
   // ─── snapshot الـ length قبل أي async عشان e.target.value='' بيبطل الـ FileList ───
   const totalFiles = filesList.length;
@@ -1863,8 +1670,9 @@ function processFiles(filesList) {
 
   let filesRead = 0; let addedAny = false; let lastNewFid = null;
   files.forEach(f => {
-    readQuizText(f).catch(err => { console.error(err); alert('Could not read ' + f.name + '\n' + err.message); return ''; }).then(text => {
-      const parsed = parseQuestions(text);
+    const r = new FileReader();
+    r.onload = e => {
+      const parsed = parseQuestions(e.target.result);
       if (parsed.length) {
         const fId = 'f' + genSyncId(); // ID فريد عالمياً — مش عداد محلي بيتصادم بين الأجهزة
         filesData[fId] = { name: f.name, questions: parsed };
@@ -1889,7 +1697,8 @@ function processFiles(filesList) {
           switchFile(lastNewFid); saveState();
         } else { alert('No valid questions found in the provided files.'); }
       }
-    });
+    };
+    r.readAsText(f, 'UTF-8');
   });
 }
 
@@ -1899,8 +1708,8 @@ dz.addEventListener('dragover',  e => { e.preventDefault(); dz.classList.add('ov
 dz.addEventListener('dragleave', () => dz.classList.remove('over'));
 dz.addEventListener('drop', e => {
   e.preventDefault(); dz.classList.remove('over');
-  const files = Array.from(e.dataTransfer.files).filter(f => /\.(txt|pdf)$/i.test(f.name));
-  if (files.length) processFiles(files); else alert('Please drop .txt or .pdf files.');
+  const files = Array.from(e.dataTransfer.files).filter(f => f.name.endsWith('.txt'));
+  if (files.length) processFiles(files); else alert('Please drop .txt files.');
 });
 document.getElementById('add-file-btn').addEventListener('click', () => { document.getElementById('add-file-input').click(); });
 document.getElementById('add-file-input').addEventListener('change', e => {
@@ -2054,11 +1863,6 @@ function mergeSyncPayload(remote) {
       changed = true;
       if (filesData[fid]) delete filesData[fid];
       if (fileOrder.includes(fid)) fileOrder = fileOrder.filter(id => id !== fid);
-      // نظّف المفضلة والـ timestamps للملف المحذوف عبر المزامنة
-      const _prefix = fid + '-';
-      globalFavourites.forEach(gId => {
-        if (gId.startsWith(_prefix)) { globalFavourites.delete(gId); delete favTimestamps[gId]; }
-      });
     }
   });
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QuizBoard Pro</title>
+<title>QuizBoard Pro - Snapshot 001</title>
 <style>
   :root {
     --bg:       #0f1623;
@@ -20,6 +20,7 @@
     --muted:    #7a8ba8;
     --pt-bg:    #131c2e;
     
+    /* لون تأثير الـ Hover */
     --hover-border: #6366f1;
     --hover-bg:     #6366f118;
 
@@ -27,6 +28,7 @@
     --sans: 'Segoe UI', system-ui, sans-serif;
   }
 
+  /* الوضع النهاري (Light Mode) */
   :root.light-mode {
     --bg:       #f4f7f6;
     --surface:  #ffffff;
@@ -42,12 +44,14 @@
     --muted:    #64748b;
     --pt-bg:    #eaeff5;
 
+    /* لون تأثير الـ Hover النهاري */
     --hover-border: #4f46e5;
     --hover-bg:     #4f46e515;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html { color-scheme: dark light; }
+  /* تبقى الواجهة مخفية لحد ما تتحمل كل البيانات المحفوظة (ثيم/ملف حالي/إعدادات القلم/رسومات) لمنع أي فلاش */
   html.app-loading body { visibility: hidden; }
   body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; transition: background .3s, color .3s; }
 
@@ -69,13 +73,18 @@
   .drop-icon { font-size: 3rem; margin-bottom: 1rem; display: block; }
   .drop-zone h2 { font-size: 1.1rem; margin-bottom: .4rem; }
   .drop-zone p  { color: var(--muted); font-size: .85rem; }
-  .demo-btn, .clear-data-btn {
+  .demo-btn {
     background: none; border: 1px solid var(--border); color: var(--muted);
     padding: .5rem 1.2rem; border-radius: 8px; cursor: pointer; font-size: .85rem;
-    transition: all .2s;
+    transition: color .2s, border-color .2s;
   }
   .demo-btn:hover { color: var(--teal); border-color: var(--teal); }
-  .clear-data-btn { color: var(--red); margin-top: 1rem; }
+  
+  .clear-data-btn {
+    background: none; border: 1px solid var(--border); color: var(--red);
+    padding: .5rem 1.2rem; border-radius: 8px; cursor: pointer; font-size: .85rem;
+    transition: background .2s, color .2s; margin-top: 1rem;
+  }
   .clear-data-btn:hover { background: var(--red); color: white; }
 
   /* ─── TOAST ─── */
@@ -93,9 +102,18 @@
   #quiz-screen { display: none; }
 
   /* ─── TOPBAR ─── */
-  .topbar { position: sticky; top: 0; z-index: 300; background: var(--bg); }
-  .topbar-row1 { display: flex; align-items: center; gap: .5rem; padding: .65rem 1.25rem .3rem; flex-wrap: wrap; }
-  .topbar-row2 { display: flex; align-items: center; gap: .5rem; padding: 0.3rem 1.25rem .65rem; }
+  .topbar {
+    position: sticky; top: 0; z-index: 300;
+    background: var(--bg);
+  }
+  .topbar-row1 {
+    display: flex; align-items: center; gap: .5rem;
+    padding: .65rem 1.25rem .3rem; flex-wrap: wrap;
+  }
+  .topbar-row2 {
+    display: flex; align-items: center; gap: .5rem;
+    padding: 0.3rem 1.25rem .65rem;
+  }
   .topbar .logo { font-size: 1.15rem; margin-right: auto; cursor: pointer; }
 
   .file-select {
@@ -127,11 +145,17 @@
 
   /* ── PEN TOOLBAR ── */
   .pen-toolbar {
-    display: none; align-items: center; gap: 8px; flex-wrap: wrap;
-    padding: .45rem 1.25rem .5rem; border-top: 1px solid var(--border);
-    background: var(--pt-bg); transition: background .3s;
+    display: none; 
+    align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: .45rem 1.25rem .5rem;
+    border-top: 1px solid var(--border);
+    background: var(--pt-bg);
+    transition: background .3s;
   }
-  .pt-label { font-size: .72rem; color: var(--muted); font-family: var(--mono); letter-spacing: .04em; white-space: nowrap; margin-right: 2px; }
+  .pt-label {
+    font-size: .72rem; color: var(--muted); font-family: var(--mono);
+    letter-spacing: .04em; white-space: nowrap; margin-right: 2px;
+  }
   .pt-sep { width: 1px; height: 20px; background: var(--border); flex-shrink: 0; }
 
   #pt-colors {
@@ -140,31 +164,45 @@
     scroll-behavior: smooth; -webkit-overflow-scrolling: touch;
     scrollbar-width: thin; scrollbar-color: var(--border) transparent;
   }
+  
   #pt-colors::-webkit-scrollbar { height: 4px; }
+  #pt-colors::-webkit-scrollbar-track { background: transparent; }
   #pt-colors::-webkit-scrollbar-thumb { background-color: var(--border); border-radius: 10px; }
+  #pt-colors::-webkit-scrollbar-thumb:hover { background-color: var(--muted); }
 
   .pt-color {
-    width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; cursor: pointer;
-    transition: border-color .15s, transform .15s; flex-shrink: 0; scroll-snap-align: center;
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 2px solid transparent; cursor: pointer;
+    transition: border-color .15s, transform .15s; 
+    flex-shrink: 0; scroll-snap-align: center;
   }
-  .pt-color:hover { transform: scale(1.15); }
+  .pt-color:hover    { transform: scale(1.15); }
   .pt-color.selected { box-shadow: 0 0 0 2px var(--muted); border-color: var(--bg); }
 
-  .pt-size, .pt-btn {
+  .pt-size {
+    background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 7px; padding: 2px 8px; font-size: .76rem; cursor: pointer;
+    transition: color .15s, border-color .15s, background .15s; white-space: nowrap;
+  }
+  .pt-size:hover, .pt-size.selected {
+    color: var(--teal); border-color: var(--teal); background: var(--teal-dim);
+  }
+
+  .pt-btn {
     background: var(--surface); border: 1px solid var(--border); color: var(--muted);
     border-radius: 7px; padding: 3px 10px; font-size: .76rem; cursor: pointer;
     transition: color .15s, border-color .15s, background .15s; white-space: nowrap;
   }
-  .pt-size { padding: 2px 8px; }
-  .pt-size:hover, .pt-size.selected { color: var(--teal); border-color: var(--teal); background: var(--teal-dim); }
   .pt-btn:hover { color: var(--text); border-color: var(--muted); }
   .pt-btn.active-tool { color: var(--teal); border-color: var(--teal); background: var(--teal-dim); }
   .pt-btn.eraser-on   { color: var(--red);  border-color: var(--red); }
-  .pt-btn.smart-on    { color: var(--yellow); border-color: var(--yellow); background: #f0a50015; }
+  
+  .pt-btn.smart-on { color: var(--yellow); border-color: var(--yellow); background: #f0a50015; }
 
   .pt-preview-wrap { display: flex; align-items: center; margin-left: 2px; }
   .pt-preview {
-    border-radius: 50%; background: #fff; transition: width .15s, height .15s, background .15s;
+    border-radius: 50%; background: #fff;
+    transition: width .15s, height .15s, background .15s;
     pointer-events: none; border: 1px solid var(--border);
   }
 
@@ -174,9 +212,10 @@
     white-space: nowrap; transition: color .2s, border-color .2s, background .2s;
   }
   .pt-input-badge.pen   { color: var(--teal);   border-color: var(--teal);   background: var(--teal-dim); }
-  .pt-input-badge.touch { color: var(--yellow); border-color: var(--yellow); background: #f0a50015; }
-  .pt-input-badge.mouse { color: var(--muted);  border-color: var(--border); background: transparent; }
+  .pt-input-badge.touch { color: var(--yellow);  border-color: var(--yellow); background: #f0a50015; }
+  .pt-input-badge.mouse { color: var(--muted);   border-color: var(--border); background: transparent; }
 
+  /* progress */
   .progress-bar-wrap { height: 3px; background: var(--border); width: 100%; }
   .progress-bar-fill { height: 100%; background: var(--teal); transition: width .4s ease; }
 
@@ -191,9 +230,11 @@
 
   /* ─── QUIZ BODY ─── */
   .quiz-body {
-    max-width: 650px; margin: 0 auto; padding: 2.5rem 1.4rem 5rem; 
+    max-width: 650px; margin: 0 auto;
+    padding: 2.5rem 1.4rem 5rem; 
     display: flex; flex-direction: column; gap: 2rem; 
   }
+  
   #fav-empty-msg { display: none; text-align: center; padding: 4rem 2rem; color: var(--muted); }
   #fav-empty-msg span { font-size: 2.5rem; display: block; margin-bottom: 1rem; color: var(--yellow); }
 
@@ -217,15 +258,21 @@
   }
   
   .q-file-badge {
-    position: absolute; top: 0; right: 0; z-index: 10; font-size: 0.65rem; color: var(--muted); 
-    background: var(--surface); padding: 3px 10px; border-bottom-left-radius: 8px; 
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 10;
+    font-size: 0.65rem; color: var(--muted); background: var(--surface);
+    padding: 3px 10px; border-bottom-left-radius: 8px; 
     border-left: 1px solid var(--border); border-bottom: 1px solid var(--border);
-    font-family: var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px;
+    font-family: var(--sans); white-space: nowrap; 
+    overflow: hidden; text-overflow: ellipsis; max-width: 150px;
   }
 
   .q-text { font-size: 1rem; line-height: 1.65; flex: 1; }
   .q-actions { display: flex; align-items: center; gap: .5rem; flex-shrink: 0; margin-top: 1px; }
 
+  /* أزرار الإجراءات */
   .fav-btn, .exp-btn {
     background: none; border: none; font-size: 1.1rem; cursor: pointer;
     color: var(--muted); transition: color .15s, transform .15s; padding: 2px; z-index: 10; position: relative;
@@ -234,7 +281,10 @@
   .fav-btn.active  { color: var(--yellow); }
   .exp-btn.active  { color: var(--teal); }
 
-  .ann-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); opacity: 0; transition: opacity .2s; flex-shrink: 0; }
+  .ann-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--teal); opacity: 0;
+    transition: opacity .2s; flex-shrink: 0;
+  }
   .ann-dot.visible { opacity: 1; }
 
   .q-choices { display: flex; flex-direction: column; gap: .5rem; padding: 0 1.4rem 1.5rem; }
@@ -242,9 +292,16 @@
     background: var(--surface); border: 1px solid var(--border); color: var(--text);
     border-radius: 10px; padding: .7rem 1rem; text-align: left; cursor: pointer;
     font-family: var(--sans); font-size: .95rem; display: flex; align-items: center; gap: .7rem;
-    transition: border-color .15s, background .15s; position: relative; z-index: 2; 
+    transition: border-color .15s, background .15s;
+    position: relative; z-index: 2; 
   }
-  .choice-btn:hover:not(:disabled) { border-color: var(--hover-border); background: var(--hover-bg); }
+  
+  /* تأثير الـ Hover */
+  .choice-btn:hover:not(:disabled) { 
+      border-color: var(--hover-border); 
+      background: var(--hover-bg); 
+  }
+  
   .choice-btn:disabled { cursor: default; }
   .choice-btn .cl { font-family: var(--mono); font-size: .8rem; color: var(--muted); min-width: 18px; }
   .choice-btn.correct { border-color: var(--green); background: #4caf8715; }
@@ -260,23 +317,27 @@
   .q-exp strong  { color: var(--teal); }
 
   /* ─── CANVAS OVERLAY ─── */
-  .canvas-container { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 50; pointer-events: none; border-radius: 16px; overflow: hidden; }
-  .card-canvas { width: 100%; height: 100%; display: block; }
+  .card-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    border-radius: 16px; z-index: 50; display: block;
+    pointer-events: none; 
+  }
 
   ::-webkit-scrollbar { width: 6px; }
   ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
 
+  /* ─── PARTICLES EFFECT (CONFETTI) ─── */
   .particle {
-    position: fixed; pointer-events: none; z-index: 9999;
+    position: fixed;
+    pointer-events: none;
+    z-index: 9999;
+    /* تم تبطيء الحركة وجعلها أنعم بزيادة الوقت لـ 1.4s وتغيير منحنى الحركة */
     animation: popParticle 1.4s cubic-bezier(0.15, 0.9, 0.2, 1) forwards;
   }
   @keyframes popParticle {
     0% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
     100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(0) rotate(var(--rot)); opacity: 0; }
   }
-
-  .loader { display: none; text-align: center; padding: 2rem; color: var(--muted); font-size: 0.9rem; }
-  .loader.active { display: block; }
 
   @media (max-width: 520px) {
     .quiz-body  { padding: 1.5rem .75rem 4rem; }
@@ -287,40 +348,13 @@
     .pt-color   { width: 19px; height: 19px; }
     .topbar-row1 .logo { font-size: 1rem; }
   }
-
-  /* ─── الحل الجذري لمشكلة الطباعة ─── */
-  /* نجعل منطقة الطباعة مخفية عن المستخدم ولكن موجودة ليتم حساب أبعادها */
-  #print-zone { 
-    position: absolute; 
-    left: -9999px; 
-    top: 0; 
-    width: 100%; 
-    visibility: hidden; 
-  }
-  
-  /* هنا نعطي المتصفح الأوامر النهائية أثناء الطباعة فقط */
-  @media print {
-    body, html { 
-      background: #ffffff !important; 
-      color: #000000 !important; 
-      height: auto !important; /* يمنع قص المحتوى */
-      min-height: auto !important; 
-      overflow: visible !important; 
-    }
-    #upload-screen, #quiz-screen, #toast { display: none !important; }
-    #print-zone { 
-      position: relative !important; 
-      left: 0 !important; 
-      display: block !important; 
-      visibility: visible !important; 
-    }
-  }
 </style>
 </head>
 <body>
 
+<!-- ══════ UPLOAD ══════ -->
 <div id="upload-screen">
-  <div class="logo">Quiz<span>Board</span> Pro</div>
+  <div class="logo">Quiz<span>Board</span></div>
   <p class="tagline">Upload multiple <code>.txt</code> files and start practising.</p>
   <div class="drop-zone" id="drop-zone">
     <input type="file" id="file-input" accept=".txt" multiple>
@@ -334,7 +368,9 @@
   <button class="clear-data-btn" id="clear-all-data" style="display: none;">Delete Saved Data</button>
 </div>
 
+<!-- ══════ QUIZ ══════ -->
 <div id="quiz-screen">
+
   <div class="topbar">
     <div class="topbar-row1">
       <div class="logo" id="home-logo" title="Back to Home">Quiz<span>Board</span></div>
@@ -349,32 +385,41 @@
       <button class="tab-btn"        id="tab-fav">★ Favourites</button>
       
       <div style="width: 1px; height: 16px; background: var(--border); margin: 0 4px;"></div>
+      <!-- زر تفعيل وإلغاء القلم -->
       <button class="tab-btn" id="toggle-pen-btn" title="Toggle Pen Tools">✒️ Pen</button>
 
-      <button class="reset-btn" id="reset-btn">↺ Reset File</button>
-      
-      <button class="reset-btn" id="export-pdf-btn" style="display: none; margin-left: 5px; border-color: var(--teal); color: var(--teal);" title="Download Favourites as PDF">📄 Export PDF</button>
+      <button class="reset-btn"      id="reset-btn">↺ Reset File</button>
     </div>
 
+    <!-- row 3: pen toolbar -->
     <div class="pen-toolbar" id="pen-toolbar">
       <span class="pt-label">PEN</span>
+
       <button class="pt-btn active-tool" id="pt-draw-btn" title="Draw mode">✏ Draw</button>
       <button class="pt-btn" id="pt-erase-btn" title="Eraser mode">⌫ Erase</button>
       <button class="pt-btn" id="pt-smart-btn" title="Draw a circle to select an answer">⭕ Smart Select</button>
       <button class="pt-btn" id="pt-clear-btn" title="Clear all annotations">🗑 Clear all</button>
 
       <div class="pt-sep"></div>
+
+      <!-- colors -->
       <span class="pt-label">COLOR</span>
       <div id="pt-colors"></div>
 
       <div class="pt-sep"></div>
+
+      <!-- size -->
       <span class="pt-label">SIZE</span>
       <div id="pt-sizes"></div>
 
+      <!-- live preview -->
       <div class="pt-preview-wrap"><div class="pt-preview" id="pt-preview"></div></div>
+
+      <!-- input type badge -->
       <div class="pt-input-badge mouse" id="pt-badge">mouse</div>
     </div>
     
+    <!-- PROGRESS BAR (تم نقله ليصبح داخل الشريط العلوي ليكون دائماً ظاهراً) -->
     <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progress-fill"></div></div>
   </div>
 
@@ -388,232 +433,231 @@
   <div class="quiz-body" id="quiz-body">
     <div id="fav-empty-msg"><span>★</span>No favourites yet.<br>Tap ★ on any card or answer incorrectly to save it here.</div>
   </div>
-  
-  <div id="infinite-loader" class="loader">Loading more questions...</div>
-  <div id="scroll-sentinel" style="height: 10px; width: 100%;"></div>
 </div>
 
 <div id="toast" class="toast"></div>
 
 <script>
-const DB_NAME  = 'QuizBoardDB';
-const DB_VER   = 1;
-const DB_STORE = 'kv';
-let _idb = null;
+// ═══════════════════════════════════════════
+//  GLOBAL PEN STATE
+// ═══════════════════════════════════════════
+const PEN = {
+  drawMode:    true,
+  eraser:      false,
+  smartCircle: false, 
+  color:       '#0ea5a0',
+  size:        3,
+  isPanelOpen: false  // حالة اللوحة (مفتوحة/مغلقة)
+};
 
-function _openDB() {
-  return new Promise((res, rej) => {
-    if (_idb) return res(_idb);
-    const req = indexedDB.open(DB_NAME, DB_VER);
-    req.onupgradeneeded = e => e.target.result.createObjectStore(DB_STORE);
-    req.onsuccess  = e => { _idb = e.target.result; res(_idb); };
-    req.onerror    = e => rej(e.target.error);
-  });
-}
-function idbGet(key) {
-  return _openDB().then(db => new Promise((res, rej) => {
-    const req = db.transaction(DB_STORE, 'readonly').objectStore(DB_STORE).get(key);
-    req.onsuccess = () => res(req.result ?? null);
-    req.onerror   = e => rej(e.target.error);
-  }));
-}
-function idbSet(key, value) {
-  return _openDB().then(db => new Promise((res, rej) => {
-    const req = db.transaction(DB_STORE, 'readwrite').objectStore(DB_STORE).put(value, key);
-    req.onsuccess = () => res();
-    req.onerror   = e => rej(e.target.error);
-  }));
-}
-function idbDel(key) {
-  return _openDB().then(db => new Promise((res, rej) => {
-    const req = db.transaction(DB_STORE, 'readwrite').objectStore(DB_STORE).delete(key);
-    req.onsuccess = () => res();
-    req.onerror   = e => rej(e.target.error);
-  }));
-}
-
-const PEN = { drawMode: true, eraser: false, smartCircle: false, color: '#0ea5a0', size: 3, isPanelOpen: false };
 const COLORS = [
-  { hex: '#0ea5a0', label: 'Teal' }, { hex: '#e05c5c', label: 'Red' }, { hex: '#f0a500', label: 'Yellow' },
-  { hex: '#4caf87', label: 'Green' }, { hex: '#3b82f6', label: 'Blue' }, { hex: '#ec4899', label: 'Pink' },
-  { hex: '#f97316', label: 'Orange' }, { hex: '#a78bfa', label: 'Purple' }, { hex: '#000000', label: 'Black' }, { hex: '#ffffff', label: 'White' }
+  { hex: '#0ea5a0', label: 'Teal'   },
+  { hex: '#e05c5c', label: 'Red'    },
+  { hex: '#f0a500', label: 'Yellow' },
+  { hex: '#4caf87', label: 'Green'  },
+  { hex: '#3b82f6', label: 'Blue'   },
+  { hex: '#ec4899', label: 'Pink'   },
+  { hex: '#f97316', label: 'Orange' },
+  { hex: '#a78bfa', label: 'Purple' },
+  { hex: '#000000', label: 'Black'  },
+  { hex: '#ffffff', label: 'White'  },
 ];
 const SIZES = [1, 2, 3, 4, 6, 8, 12, 16, 24];
 
+// ═══════════════════════════════════════════
+//  MULTI-FILE DATA STATE (GLOBAL)
+// ═══════════════════════════════════════════
 let filesData = {}; 
 let fileOrder = []; 
 let currentFileId = null;
-let globalAnswers = {}; 
+
+let globalAnswers     = {}; 
 let globalAnnotations = {}; 
-let globalFavourites = new Set(); 
-let scrollPositions = {}; 
+let globalFavourites  = new Set(); 
+let scrollPositions   = {}; // تخزين أماكن السكرول لكل شاشة/ملف
+
 let fileCounter = 0;
 let currentView = 'all'; 
-
-let renderedCounts = {}; 
-const CHUNK_SIZE = 10;
-let isRenderingChunk = false;
 
 let isDrawing = false;
 let lastX = 0, lastY = 0;
 let activeGlobalId = null; 
 let currentStrokePoints = []; 
-let currentStroke = null;
-let blockCardClick = false;
+let currentStroke = null; // الضربة الحالية بصيغة vector (نقاط نسبية 0-1)
+let blockCardClick = false; // تجميد النقرات العشوائية من القلم
 
 const STORAGE_KEY = 'QuizBoardApp_Data';
 
-const cardResizeObserver = new ResizeObserver(entries => {
-  for (const entry of entries) {
-    const card = entry.target;
-    const gId  = card.dataset.gid;
-    const cv   = document.getElementById(`cv-${gId}`);
-    if (cv && cv._logW) resizeCanvas(card, cv, gId);
-  }
-});
-
-const lazyCanvasObserver = new IntersectionObserver(entries => {
-  entries.forEach(entry => {
-    const card = entry.target;
-    const globalId = card.dataset.gid;
-    const container = card.querySelector('.canvas-container');
-    
-    if (entry.isIntersecting) {
-      if (!container.querySelector('canvas')) {
-        mountCanvas(card, container, globalId);
-      }
-    } else {
-      const cv = container.querySelector('canvas');
-      if (cv) { cv.width = 0; cv.height = 0; cv.remove(); }
-    }
-  });
-}, { rootMargin: '600px' }); 
-
-function mountCanvas(card, container, globalId) {
-  const canvas = document.createElement('canvas');
-  canvas.className = 'card-canvas';
-  canvas.id = `cv-${globalId}`;
-  container.appendChild(canvas);
-  resizeCanvas(card, canvas, globalId);
+// ═══════════════════════════════════════════
+//  SCROLL MANAGEMENT
+// ═══════════════════════════════════════════
+function getScrollKey() {
+  return currentView === 'fav' ? 'fav' : currentFileId;
 }
-
-const scrollSentinelObserver = new IntersectionObserver(entries => {
-  if (entries[0].isIntersecting && !isRenderingChunk) {
-    loadMoreCards();
-  }
-}, { rootMargin: '300px' });
-
-function getScrollKey() { return currentView === 'fav' ? 'fav' : currentFileId; }
 
 function saveCurrentScroll() {
   const key = getScrollKey();
-  if (key) scrollPositions[key] = window.scrollY;
+  if (key) {
+    scrollPositions[key] = window.scrollY;
+  }
 }
 
 function restoreScroll() {
   const key = getScrollKey();
   const pos = scrollPositions[key] || 0;
-  setTimeout(() => window.scrollTo({ top: pos, behavior: 'instant' }), 50);
+  // نستخدم setTimeout بمدة قصيرة لضمان أن الـ DOM تم رسمه بالكامل قبل التمرير
+  setTimeout(() => {
+    window.scrollTo({ top: pos, behavior: 'instant' });
+  }, 50);
 }
 
+// ═══════════════════════════════════════════
+//  PARTICLES EFFECT
+// ═══════════════════════════════════════════
 function fireConfetti(rect) {
   const centerX = rect.left + rect.width / 2;
   const centerY = rect.top + rect.height / 2;
   const colors = ['#4caf87', '#f0a500', '#0ea5a0', '#e05c5c', '#3b82f6'];
+
   for (let i = 0; i < 35; i++) {
     const p = document.createElement('div');
     p.className = 'particle';
     p.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
-    p.style.left = centerX + 'px'; p.style.top = centerY + 'px';
+    p.style.left = centerX + 'px';
+    p.style.top = centerY + 'px';
+
     const size = Math.random() * 6 + 4;
-    p.style.width = size + 'px'; p.style.height = size + 'px';
+    p.style.width = size + 'px';
+    p.style.height = size + 'px';
+    // مزيج بين الدوائر والمربعات
     if (Math.random() > 0.5) p.style.borderRadius = '50%'; 
+
     const angle = Math.random() * Math.PI * 2;
+    // زيادة مدى الانتشار بشكل ملحوظ ليكون أوسع
     const distance = Math.random() * 120 + 40; 
-    const tx = Math.cos(angle) * distance; const ty = Math.sin(angle) * distance - 50; 
-    p.style.setProperty('--tx', `${tx}px`); p.style.setProperty('--ty', `${ty}px`); p.style.setProperty('--rot', `${Math.random() * 360}deg`);
+    const tx = Math.cos(angle) * distance;
+    const ty = Math.sin(angle) * distance - 50; // الارتفاع لأعلى أكثر
+    const rot = Math.random() * 360;
+
+    p.style.setProperty('--tx', `${tx}px`);
+    p.style.setProperty('--ty', `${ty}px`);
+    p.style.setProperty('--rot', `${rot}deg`);
+
     document.body.appendChild(p);
+    // تأخير الإزالة ليتوافق مع الأنيميشن الأبطأ
     setTimeout(() => p.remove(), 1400);
   }
 }
 
+// ═══════════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════════
 function showToast(msg, ms = 4000) {
   const t = document.getElementById('toast');
-  if (!t) return;
-  t.textContent = msg; t.classList.add('show');
-  clearTimeout(t._timer); t._timer = setTimeout(() => t.classList.remove('show'), ms);
+  if (!t) { alert(msg); return; }
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), ms);
 }
 
+// ═══════════════════════════════════════════
+//  PERSISTENCE
+// ═══════════════════════════════════════════
 function saveState() {
-  saveCurrentScroll();
-  const state = {
-    filesData, fileOrder, fileCounter, currentFileId, globalAnswers, globalAnnotations,
-    globalFavourites: Array.from(globalFavourites), scrollPositions, renderedCounts,
-    isLightMode: document.documentElement.classList.contains('light-mode'),
-    smartCircle: PEN.smartCircle, penPanelOpen: PEN.isPanelOpen,
-    penColor: PEN.color, penSize: PEN.size, penEraser: PEN.eraser, penDrawMode: PEN.drawMode
-  };
-  document.getElementById('clear-all-data').style.display = fileOrder.length ? 'block' : 'none';
-  idbSet(STORAGE_KEY, state).catch(e => console.warn('IndexedDB error:', e));
+  try {
+    saveCurrentScroll(); // حفظ مكان السكرول الحالي قبل تخزين البيانات
+    const state = {
+      filesData, fileOrder, fileCounter, currentFileId,
+      globalAnswers, globalAnnotations,
+      globalFavourites: Array.from(globalFavourites),
+      scrollPositions, // حفظ أماكن السكرول
+      isLightMode: document.documentElement.classList.contains('light-mode'),
+      smartCircle: PEN.smartCircle,
+      penPanelOpen: PEN.isPanelOpen, // حفظ حالة فتح/إغلاق اللوحة
+      // إعدادات القلم الكاملة (لون/حجم/ممحاة/وضع الرسم)
+      penColor: PEN.color,
+      penSize: PEN.size,
+      penEraser: PEN.eraser,
+      penDrawMode: PEN.drawMode
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    document.getElementById('clear-all-data').style.display = fileOrder.length ? 'block' : 'none';
+  } catch (e) {
+    console.warn("Storage full: ", e);
+    showToast('⚠️ مساحة التخزين ممتلئة — قد لا يُحفظ آخر تعديل. جرّب حذف بعض الملفات.');
+  }
 }
 
-async function loadState() {
+function loadState() {
   try {
-    let state = await idbGet(STORAGE_KEY);
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (!saved) return false;
 
-    // ── ترحيل تلقائي لو في بيانات قديمة في localStorage ──
-    if (!state) {
-      const old = localStorage.getItem(STORAGE_KEY);
-      if (old) {
-        try { state = JSON.parse(old); await idbSet(STORAGE_KEY, state); } catch(_) {}
-        localStorage.removeItem(STORAGE_KEY);
-      }
+    const state = JSON.parse(saved);
+    filesData = state.filesData || {};
+    fileOrder = state.fileOrder || [];
+    fileCounter = state.fileCounter || 0;
+    currentFileId = state.currentFileId || null;
+    globalAnswers = state.globalAnswers || {};
+    scrollPositions = state.scrollPositions || {}; // استعادة أماكن السكرول
+    
+    globalAnnotations = state.globalAnnotations || {};
+    Object.keys(globalAnnotations).forEach(k => {
+      if (!Array.isArray(globalAnnotations[k])) delete globalAnnotations[k];
+    });
+    globalFavourites = new Set(state.globalFavourites || []);
+    
+    if (state.smartCircle !== undefined) {
+      PEN.smartCircle = state.smartCircle;
+    }
+    
+    if (state.penPanelOpen !== undefined) {
+      PEN.isPanelOpen = state.penPanelOpen;
     }
 
-    if (!state) return false;
-
-    filesData = state.filesData || {}; fileOrder = state.fileOrder || [];
-    fileCounter = state.fileCounter || 0; currentFileId = state.currentFileId || null;
-    globalAnswers = state.globalAnswers || {}; scrollPositions = state.scrollPositions || {};
-    renderedCounts = state.renderedCounts || {};
-
-    globalAnnotations = state.globalAnnotations || {};
-    Object.keys(globalAnnotations).forEach(k => { if (!Array.isArray(globalAnnotations[k])) delete globalAnnotations[k]; });
-    globalFavourites = new Set(state.globalFavourites || []);
-
-    if (state.smartCircle !== undefined) PEN.smartCircle = state.smartCircle;
-    if (state.penPanelOpen !== undefined) PEN.isPanelOpen = state.penPanelOpen;
-    if (state.penColor !== undefined) PEN.color = state.penColor;
-    if (state.penSize !== undefined) PEN.size = state.penSize;
-    if (state.penEraser !== undefined) PEN.eraser = state.penEraser;
+    // استعادة إعدادات القلم الكاملة قبل بناء اللوحة، لتظهر بنفس الحالة المحفوظة من أول لحظة
+    if (state.penColor    !== undefined) PEN.color    = state.penColor;
+    if (state.penSize     !== undefined) PEN.size     = state.penSize;
+    if (state.penEraser   !== undefined) PEN.eraser   = state.penEraser;
     if (state.penDrawMode !== undefined) PEN.drawMode = state.penDrawMode;
 
     if (state.isLightMode) {
       document.documentElement.classList.add('light-mode');
       document.getElementById('theme-btn').textContent = '🌙';
     }
-
+    
     if (fileOrder.length > 0) {
-      document.getElementById('clear-all-data').style.display = 'block';
-      const select = document.getElementById('file-select');
-      select.innerHTML = '';
-      fileOrder.forEach(fId => {
-        const opt = document.createElement('option');
-        opt.value = fId; opt.textContent = filesData[fId].name;
-        select.appendChild(opt);
-      });
-      document.getElementById('upload-screen').style.display = 'none';
-      document.getElementById('quiz-screen').style.display   = 'block';
-      if (!currentFileId || !fileOrder.includes(currentFileId)) currentFileId = fileOrder[0];
-      select.value = currentFileId;
-      
-      initView(currentView === 'all' ? currentFileId : 'fav');
-      return true;
+       document.getElementById('clear-all-data').style.display = 'block';
+       const select = document.getElementById('file-select');
+       select.innerHTML = ''; 
+       fileOrder.forEach(fId => {
+         const opt = document.createElement('option');
+         opt.value = fId; opt.textContent = filesData[fId].name;
+         select.appendChild(opt);
+       });
+       
+       document.getElementById('upload-screen').style.display = 'none';
+       document.getElementById('quiz-screen').style.display   = 'block';
+       
+       if (!currentFileId || !fileOrder.includes(currentFileId)) currentFileId = fileOrder[0];
+       select.value = currentFileId;
+       
+       // استخدام مفتاح السكرول لاستعادة مكان التمرير بعد تحميل الملف
+       if(currentView === 'all') {
+           switchFile(currentFileId);
+       } else {
+           renderFav();
+       }
+       return true;
     }
     return false;
-  } catch (e) { console.error('loadState error:', e); return false; }
+  } catch (e) { return false; }
 }
 
+// ═══════════════════════════════════════════
+//  THEME & NAVIGATION
+// ═══════════════════════════════════════════
 document.getElementById('theme-btn').addEventListener('click', () => {
   document.documentElement.classList.toggle('light-mode');
   const isLight = document.documentElement.classList.contains('light-mode');
@@ -630,20 +674,27 @@ document.getElementById('home-logo').addEventListener('click', () => {
   document.getElementById('upload-screen').style.display = 'flex';
 });
 
-document.getElementById('clear-all-data').addEventListener('click', async () => {
-  if (confirm("Are you sure you want to delete all uploaded files, drawings, and answers?")) {
-    await idbDel(STORAGE_KEY); location.reload();
+document.getElementById('clear-all-data').addEventListener('click', () => {
+  if(confirm("Are you sure you want to delete all uploaded files, drawings, and answers?")) {
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
   }
 });
 
+// ═══════════════════════════════════════════
+//  BUILD PEN TOOLBAR
+// ═══════════════════════════════════════════
 function buildPenToolbar() {
   const colorWrap = document.getElementById('pt-colors');
   COLORS.forEach(({ hex, label }) => {
     const dot = document.createElement('div');
     dot.className = 'pt-color' + (hex === PEN.color ? ' selected' : '');
-    dot.style.background = hex; dot.title = label;
+    dot.style.background = hex;
+    dot.title = label;
     dot.addEventListener('pointerdown', e => {
-      e.stopPropagation(); PEN.color = hex; PEN.eraser = false;
+      e.stopPropagation();
+      PEN.color  = hex;
+      PEN.eraser = false;
       colorWrap.querySelectorAll('.pt-color').forEach(d => d.classList.remove('selected'));
       dot.classList.add('selected');
       document.getElementById('pt-erase-btn').classList.remove('eraser-on');
@@ -653,6 +704,9 @@ function buildPenToolbar() {
     });
     colorWrap.appendChild(dot);
   });
+  // إظهار اللون المستعاد من الحفظ لو كان خارج نطاق الشريط المرئي
+  const selectedDot = colorWrap.querySelector('.pt-color.selected');
+  if (selectedDot) selectedDot.scrollIntoView({ block: 'nearest', inline: 'center' });
 
   const sizeWrap = document.getElementById('pt-sizes');
   SIZES.forEach(s => {
@@ -660,30 +714,38 @@ function buildPenToolbar() {
     btn.className = 'pt-size' + (s === PEN.size ? ' selected' : '');
     btn.textContent = s + 'px';
     btn.addEventListener('pointerdown', e => {
-      e.stopPropagation(); PEN.size = s;
+      e.stopPropagation();
+      PEN.size = s;
       sizeWrap.querySelectorAll('.pt-size').forEach(b => b.classList.remove('selected'));
-      btn.classList.add('selected'); updatePreview(); saveState();
+      btn.classList.add('selected');
+      updatePreview();
+      saveState();
     });
     sizeWrap.appendChild(btn);
   });
 
+  // مزامنة شكل أزرار Draw/Erase مع الحالة المستعادة من الحفظ
   document.getElementById('pt-draw-btn').classList.toggle('active-tool', PEN.drawMode);
   document.getElementById('pt-erase-btn').classList.toggle('eraser-on', PEN.eraser);
-  document.getElementById('pt-smart-btn').classList.toggle('smart-on', PEN.smartCircle);
 
   document.getElementById('pt-draw-btn').addEventListener('click', () => {
-    PEN.drawMode = !PEN.drawMode; PEN.eraser = false;
+    PEN.drawMode = !PEN.drawMode;
+    PEN.eraser   = false;
     document.getElementById('pt-draw-btn').classList.toggle('active-tool', PEN.drawMode);
     document.getElementById('pt-erase-btn').classList.remove('eraser-on');
-    updatePreview(); saveState();
+    updatePreview();
+    saveState();
   });
 
   document.getElementById('pt-erase-btn').addEventListener('click', () => {
     if (!PEN.drawMode) document.getElementById('pt-draw-btn').click();
     PEN.eraser = !PEN.eraser;
     document.getElementById('pt-erase-btn').classList.toggle('eraser-on', PEN.eraser);
-    updatePreview(); saveState();
+    updatePreview();
+    saveState();
   });
+  
+  document.getElementById('pt-smart-btn').classList.toggle('smart-on', PEN.smartCircle);
   
   document.getElementById('pt-smart-btn').addEventListener('click', () => {
     PEN.smartCircle = !PEN.smartCircle;
@@ -693,14 +755,11 @@ function buildPenToolbar() {
 
   document.getElementById('pt-clear-btn').addEventListener('click', () => {
     if (!confirm('Clear all annotations on this screen?')) return;
-    document.querySelectorAll('.q-card').forEach(card => {
-      const gId = card.dataset.gid;
+    document.querySelectorAll('.card-canvas').forEach(cv => {
+      const gId = cv.id.replace('cv-', '');
       delete globalAnnotations[gId];
-      const cv = document.getElementById(`cv-${gId}`);
-      if (cv) {
-          const ctx = cv.getContext('2d');
-          ctx.clearRect(0, 0, cv.width, cv.height);
-      }
+      const ctx = cv.getContext('2d');
+      ctx.clearRect(0, 0, cv.width, cv.height);
       const dot = document.getElementById(`ann-dot-${gId}`);
       if (dot) dot.classList.remove('visible');
     });
@@ -709,23 +768,33 @@ function buildPenToolbar() {
 
   updatePreview();
   
+  // إعداد زر فتح وإغلاق القلم
   document.getElementById('toggle-pen-btn').addEventListener('click', () => {
-    PEN.isPanelOpen = !PEN.isPanelOpen; applyPenPanelState(); saveState();
+    PEN.isPanelOpen = !PEN.isPanelOpen;
+    applyPenPanelState();
+    saveState();
   });
 }
 
 function applyPenPanelState() {
   const tb = document.getElementById('pen-toolbar');
   const btn = document.getElementById('toggle-pen-btn');
-  if (PEN.isPanelOpen) { tb.style.display = 'flex'; btn.classList.add('active'); } 
-  else { tb.style.display = 'none'; btn.classList.remove('active'); }
+  if (PEN.isPanelOpen) {
+    tb.style.display = 'flex';
+    btn.classList.add('active');
+  } else {
+    tb.style.display = 'none';
+    btn.classList.remove('active');
+  }
 }
 
 function updatePreview() {
   const prev = document.getElementById('pt-preview');
   const size = PEN.eraser ? Math.min(PEN.size * 3, 30) : PEN.size;
   const col  = PEN.eraser ? '#e05c5c88' : (PEN.drawMode ? PEN.color : '#7a8ba840');
-  prev.style.width = Math.max(size, 4) + 'px'; prev.style.height = Math.max(size, 4) + 'px'; prev.style.background = col;
+  prev.style.width  = Math.max(size, 4) + 'px';
+  prev.style.height = Math.max(size, 4) + 'px';
+  prev.style.background = col;
 }
 
 function updateBadge(type) {
@@ -734,147 +803,140 @@ function updateBadge(type) {
   b.textContent = type === 'pen' ? '✒ S Pen' : type === 'touch' ? '☞ finger' : '⌖ mouse';
 }
 
+// ═══════════════════════════════════════════
+//  PARSER
+// ═══════════════════════════════════════════
 function parseQuestions(text) {
-  const result = []; const LABELS = 'abcdefghij';
+  const result = [];
   for (const block of text.split(/={3,}/)) {
     const lines = block.trim().split('\n').map(l => l.trim()).filter(Boolean);
     if (!lines.length) continue;
-    let exp = '', qLine = '', pastFirst = false; const optLines = [];
+    let qLines = [], choices = [], correct = '', exp = '', inExp = false;
     for (const line of lines) {
-      if (/^exp:/i.test(line)) { exp = line.replace(/^exp:\s*/i, ''); continue; }
-      if (!pastFirst) { qLine = line; pastFirst = true; continue; }
-      optLines.push(line);
+      if (/^exp:/i.test(line)) { inExp = true; exp = line.replace(/^exp:\s*/i,''); continue; }
+      if (inExp) { exp += ' ' + line; continue; }
+      const m = line.match(/^([a-d])\.\s*(.+)$/i);
+      if (m) {
+        const l = m[1].toLowerCase(), t = m[2];
+        if (t.endsWith('*')) { correct = l; choices.push({ l, t: t.slice(0,-1).trim() }); }
+        else                 { choices.push({ l, t }); }
+      } else { qLines.push(line); }
     }
-    const choices = []; let correct = '';
-    optLines.forEach((opt, idx) => {
-      let t = opt; let isCorrect = false;
-      if (t.endsWith('*')) { isCorrect = true; t = t.slice(0, -1).trim(); }
-      const l = LABELS[idx] ?? String.fromCharCode(97 + idx);
-      choices.push({ l, t });
-      if (isCorrect && !correct) correct = l;
-    });
-    if (qLine && choices.length && correct) result.push({ q: qLine, choices, correct, exp: exp.trim() });
+    const q = qLines.join(' ');
+    if (q && choices.length && correct) result.push({ q, choices, correct, exp: exp.trim() });
   }
   return result;
 }
 
-function _clearCards(body) {
-  // قطع الـ sentinel أولاً لمنع تشغيل loadMoreCards أثناء إزالة الكروت
-  scrollSentinelObserver.unobserve(document.getElementById('scroll-sentinel'));
-  body.querySelectorAll('.q-card').forEach(c => {
-    cardResizeObserver.unobserve(c);
-    lazyCanvasObserver.unobserve(c);
-    c.remove();
+// ═══════════════════════════════════════════
+//  RENDER VIEWS
+// ═══════════════════════════════════════════
+
+// إعادة رسم/تهيئة كل الـcanvas دفعة واحدة بعد إلحاق كل الكروت بالـDOM —
+// أبعاد الكارت (offsetWidth/Height) صحيحة فقط بعد الإلحاق، فلا حاجة لـsetTimeout
+function finalizeCanvases(container) {
+  container.querySelectorAll('.card-canvas').forEach(cv => {
+    const card = cv.closest('.q-card');
+    const gId  = cv.id.replace('cv-', '');
+    if (card) resizeCanvas(card, cv, gId);
   });
 }
 
-function initView(viewType, resetScroll = false) {
+function renderAll() {
   const body = document.getElementById('quiz-body');
-  _clearCards(body);
+  body.querySelectorAll('.q-card').forEach(c => c.remove());
   document.getElementById('fav-empty-msg').style.display = 'none';
+
+  if (!currentFileId || !filesData[currentFileId]) return;
+
+  const questions = filesData[currentFileId].questions;
+  questions.forEach((item, idx) => {
+    body.appendChild(makeCard(item, currentFileId, idx));
+  });
+  finalizeCanvases(body);
+  updateStats();
   
-  const key = viewType === 'fav' ? 'fav' : currentFileId;
-  if (resetScroll || !renderedCounts[key]) renderedCounts[key] = 0;
-  
-  const targetCount = Math.max(renderedCounts[key], CHUNK_SIZE);
-  renderedCounts[key] = 0; 
-  loadMoreCards(targetCount);
-  
-  if (resetScroll) {
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  } else {
-    restoreScroll();
-  }
-  scrollSentinelObserver.observe(document.getElementById('scroll-sentinel'));
+  // استعادة التمرير بعد إنشاء الكروت
+  restoreScroll();
 }
 
-function loadMoreCards(amount = CHUNK_SIZE) {
-  isRenderingChunk = true;
+function renderFav() {
   const body = document.getElementById('quiz-body');
-  const loader = document.getElementById('infinite-loader');
-  
-  const key = getScrollKey();
-  const currentCount = renderedCounts[key] || 0;
-  
-  let totalAvailable = 0;
-  let itemsToRender = [];
+  body.querySelectorAll('.q-card').forEach(c => c.remove());
 
-  if (currentView === 'all' && currentFileId && filesData[currentFileId]) {
-    const questions = filesData[currentFileId].questions;
-    totalAvailable = questions.length;
-    itemsToRender = questions.slice(currentCount, currentCount + amount).map((item, idx) => ({
-      item, fId: currentFileId, qIdx: currentCount + idx
-    }));
-  } else if (currentView === 'fav') {
-    const favArray = Array.from(globalFavourites);
-    totalAvailable = favArray.length;
-    
-    if (totalAvailable === 0 && currentCount === 0) {
-       document.getElementById('fav-empty-msg').style.display = 'block';
-    } else {
-       itemsToRender = favArray.slice(currentCount, currentCount + amount).map(globalId => {
-          const [fId, qIdxStr] = globalId.split('-');
-          return { item: filesData[fId].questions[parseInt(qIdxStr)], fId, qIdx: parseInt(qIdxStr) };
-       }).filter(x => x.item);
-    }
-  }
-
-  if (itemsToRender.length > 0) {
-    loader.classList.add('active');
-    
-    const fragment = document.createDocumentFragment();
-    itemsToRender.forEach(({item, fId, qIdx}) => {
-      fragment.appendChild(makeCard(item, fId, qIdx));
-    });
-    
-    body.appendChild(fragment);
-    renderedCounts[key] = currentCount + itemsToRender.length;
-    updateStats();
-  }
-
-  if (renderedCounts[key] >= totalAvailable) {
-    loader.classList.remove('active');
-    scrollSentinelObserver.unobserve(document.getElementById('scroll-sentinel'));
+  if (globalFavourites.size === 0) {
+    document.getElementById('fav-empty-msg').style.display = 'block';
   } else {
-    setTimeout(() => loader.classList.remove('active'), 300);
+    document.getElementById('fav-empty-msg').style.display = 'none';
+    globalFavourites.forEach(globalId => {
+      const [fId, qIdxStr] = globalId.split('-');
+      const qIdx = parseInt(qIdxStr, 10);
+      if (filesData[fId] && filesData[fId].questions[qIdx]) {
+        body.appendChild(makeCard(filesData[fId].questions[qIdx], fId, qIdx));
+      }
+    });
   }
-  isRenderingChunk = false;
+  finalizeCanvases(body);
+  updateStats();
+  
+  // استعادة التمرير بعد إنشاء الكروت
+  restoreScroll();
 }
 
 function makeCard(item, fId, qIdx) {
-  const globalId = `${fId}-${qIdx}`;
-  const answered = globalAnswers[globalId];
+  const globalId  = `${fId}-${qIdx}`;
+  const answered  = globalAnswers[globalId];
   const isCorrect = answered === item.correct;
-  const isFav = globalFavourites.has(globalId);
+  const isFav     = globalFavourites.has(globalId);
 
   const card = document.createElement('div');
-  card.className = 'q-card' + (answered ? (isCorrect ? ' answered-correct' : ' answered-wrong') : '') + (isFav ? ' is-favourite' : '');
+  card.className = 'q-card'
+    + (answered ? (isCorrect ? ' answered-correct' : ' answered-wrong') : '')
+    + (isFav ? ' is-favourite' : '');
   card.id = `card-${globalId}`;
-  card.dataset.gid = globalId;
 
   const content = document.createElement('div');
   content.className = 'q-card-content';
 
-  const header = document.createElement('div'); header.className = 'q-header';
-  const numWrap = document.createElement('div'); numWrap.style.display = 'flex'; numWrap.style.flexDirection = 'column'; numWrap.style.alignItems = 'flex-start'; numWrap.style.flexShrink = '0';
-  const num = document.createElement('div'); num.className = 'q-num'; num.textContent = `Q${qIdx + 1}`;
+  const header = document.createElement('div');
+  header.className = 'q-header';
+
+  const numWrap = document.createElement('div');
+  numWrap.style.display = 'flex'; numWrap.style.flexDirection = 'column';
+  numWrap.style.alignItems = 'flex-start'; numWrap.style.flexShrink = '0';
+
+  const num = document.createElement('div');
+  num.className = 'q-num';
+  num.textContent = `Q${qIdx + 1}`;
   numWrap.appendChild(num);
 
-  const qText = document.createElement('div'); qText.className = 'q-text'; qText.textContent = item.q;
-  const actions = document.createElement('div'); actions.className = 'q-actions';
+  const qText = document.createElement('div');
+  qText.className = 'q-text'; qText.textContent = item.q;
 
-  const annDot = document.createElement('div'); annDot.className = 'ann-dot' + (globalAnnotations[globalId] ? ' visible' : '');
+  const actions = document.createElement('div');
+  actions.className = 'q-actions';
+
+  const annDot = document.createElement('div');
+  annDot.className = 'ann-dot' + (globalAnnotations[globalId] ? ' visible' : '');
   annDot.id = `ann-dot-${globalId}`; annDot.title = 'Has annotation';
+
   actions.appendChild(annDot);
 
+  // زر إظهار الشرح (يظهر فقط إذا كان السؤال يحتوي على شرح)
   if (item.exp) {
-    const expBtn = document.createElement('button'); expBtn.className = 'exp-btn'; expBtn.textContent = '💡'; expBtn.title = 'Show Explanation';
-    expBtn.addEventListener('pointerdown', e => e.stopPropagation());
+    const expBtn = document.createElement('button');
+    expBtn.className = 'exp-btn';
+    expBtn.textContent = '💡';
+    expBtn.title = 'Show Explanation';
+    expBtn.addEventListener('pointerdown', e => { e.stopPropagation(); });
     expBtn.addEventListener('click', (e) => {
       if (blockCardClick) { e.preventDefault(); return; }
       const expDiv = card.querySelector('.q-exp');
       if (expDiv) {
-        expDiv.classList.toggle('force-visible'); expBtn.classList.toggle('active');
+        expDiv.classList.toggle('force-visible');
+        expBtn.classList.toggle('active');
+        
+        // نقطة هامة جداً: إعادة ضبط أبعاد الـ Canvas حتى لا يتمطط الرسم عند تغير طول البطاقة
         setTimeout(() => {
           const cv = document.getElementById(`cv-${globalId}`);
           if (cv) resizeCanvas(card, cv, globalId);
@@ -884,76 +946,108 @@ function makeCard(item, fId, qIdx) {
     actions.appendChild(expBtn);
   }
 
-  const favBtn = document.createElement('button'); favBtn.className = 'fav-btn' + (isFav ? ' active' : '');
+  const favBtn = document.createElement('button');
+  favBtn.className = 'fav-btn' + (isFav ? ' active' : '');
   favBtn.textContent = '★'; favBtn.title = 'Favourite';
-  favBtn.addEventListener('pointerdown', e => e.stopPropagation());
+  favBtn.addEventListener('pointerdown', e => { e.stopPropagation(); });
+  
   favBtn.addEventListener('click', (e) => {
     if (blockCardClick) { e.preventDefault(); return; }
     toggleFav(globalId);
   });
+
   actions.appendChild(favBtn);
   header.appendChild(numWrap); header.appendChild(qText); header.appendChild(actions);
 
-  const choicesDiv = document.createElement('div'); choicesDiv.className = 'q-choices';
+  const choicesDiv = document.createElement('div');
+  choicesDiv.className = 'q-choices';
   item.choices.forEach(ch => {
-    const btn = document.createElement('button'); btn.className = 'choice-btn';
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
     if (answered) {
       btn.disabled = true;
       if (ch.l === item.correct) btn.classList.add('correct');
       if (ch.l === answered && answered !== item.correct) btn.classList.add('wrong');
     }
-    const lSpan = document.createElement('span'); lSpan.className = 'cl'; lSpan.textContent = ch.l + '.';
+    const lSpan = document.createElement('span');
+    lSpan.className = 'cl'; lSpan.textContent = ch.l + '.';
     btn.appendChild(lSpan); btn.appendChild(document.createTextNode(ch.t));
+    
     btn.addEventListener('click', (e) => {
       if (blockCardClick) { e.preventDefault(); return; }
       doAnswer(globalId, ch.l, item.correct);
     });
+    
     choicesDiv.appendChild(btn);
   });
 
-  const expDiv = document.createElement('div'); expDiv.className = 'q-exp' + (answered && !isCorrect ? ' visible' : '');
+  const expDiv = document.createElement('div');
+  expDiv.className = 'q-exp' + (answered && !isCorrect ? ' visible' : '');
   if (item.exp) expDiv.innerHTML = '<strong>Explanation:</strong> ' + escHtml(item.exp);
 
-  content.appendChild(header); content.appendChild(choicesDiv);
+  content.appendChild(header); 
+  content.appendChild(choicesDiv);
   if (item.exp) content.appendChild(expDiv);
 
   if (currentView === 'fav') {
-    const fileBadge = document.createElement('div'); fileBadge.className = 'q-file-badge';
-    fileBadge.textContent = filesData[fId].name; content.appendChild(fileBadge);
+    const fileBadge = document.createElement('div');
+    fileBadge.className = 'q-file-badge';
+    fileBadge.textContent = filesData[fId].name;
+    content.appendChild(fileBadge);
   }
 
-  const canvasContainer = document.createElement('div');
-  canvasContainer.className = 'canvas-container';
+  const canvas = document.createElement('canvas');
+  canvas.className = 'card-canvas'; canvas.id = `cv-${globalId}`;
 
-  card.appendChild(content); 
-  card.appendChild(canvasContainer);
+  card.appendChild(content); card.appendChild(canvas);
 
-  attachDrawingListeners(card, globalId);
-
-  cardResizeObserver.observe(card);
-  lazyCanvasObserver.observe(card);
+  attachDrawingListeners(card, canvas, globalId);
 
   return card;
 }
 
+// ═══════════════════════════════════════════
+//  SMART CIRCLE DETECTION ALGORITHM
+// ═══════════════════════════════════════════
 function checkSmartCircle(points) {
   if (points.length < 15) return null;
-  const start = points[0], end = points[points.length - 1];
+
+  const start = points[0];
+  const end = points[points.length - 1];
+
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
   points.forEach(p => {
-    if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
-    if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.y > maxY) maxY = p.y;
   });
-  const width = maxX - minX, height = maxY - minY;
-  if (width < 40 || height < 40 || width > window.innerWidth * 0.9) return null;
+
+  const width = maxX - minX;
+  const height = maxY - minY;
+
+  if (width < 40 || height < 40) return null;
+  if (width > window.innerWidth * 0.9) return null;
+
   const distance = Math.hypot(end.x - start.x, end.y - start.y);
-  if (distance > Math.max(width, height) * 0.45) return null; 
-  return { cx: minX + (width / 2), cy: minY + (height / 2) };
+  const maxAllowedDistance = Math.max(width, height) * 0.45; 
+  
+  if (distance > maxAllowedDistance) return null; 
+
+  const centerX = minX + (width / 2);
+  const centerY = minY + (height / 2);
+
+  return { cx: centerX, cy: centerY };
 }
+
+// ═══════════════════════════════════════════
+//  CANVAS MANAGEMENT
+// ═══════════════════════════════════════════
 
 function resolveStrokeColor(color) {
   if (color === '#ffffff' || color === '#000000') {
-    return getComputedStyle(document.documentElement).getPropertyValue('--text').trim() || color;
+    const v = getComputedStyle(document.documentElement).getPropertyValue('--text').trim();
+    return v || color;
   }
   return color;
 }
@@ -966,19 +1060,26 @@ function redrawAnnotations(canvas, globalId, W, H) {
 
   strokes.forEach(s => {
     if (!s.points || !s.points.length) return;
+
     if (s.points.length === 1) {
       const p = s.points[0];
       const r = Math.max((s.eraser ? (s.size || 4) * 5 : (s.size || 4)) / 2, 1);
       ctx.globalCompositeOperation = s.eraser ? 'destination-out' : 'source-over';
       ctx.fillStyle = s.eraser ? '#000000' : resolveStrokeColor(s.color);
-      ctx.beginPath(); ctx.arc(p.x * W, p.y * W, r, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath();
+      ctx.arc(p.x * W, p.y * W, r, 0, Math.PI * 2);
+      ctx.fill();
       return;
     }
+
     ctx.beginPath();
     if (s.eraser) {
-      ctx.globalCompositeOperation = 'destination-out'; ctx.lineWidth = (s.size || 4) * 5;
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.lineWidth = (s.size || 4) * 5;
     } else {
-      ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = resolveStrokeColor(s.color); ctx.lineWidth = s.size || 4;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = resolveStrokeColor(s.color);
+      ctx.lineWidth = s.size || 4;
     }
     s.points.forEach((p, i) => {
       const px = p.x * W, py = p.y * W;
@@ -986,74 +1087,91 @@ function redrawAnnotations(canvas, globalId, W, H) {
     });
     ctx.stroke();
   });
+
   ctx.globalCompositeOperation = 'source-over';
 }
 
 function resizeCanvas(card, canvas, globalId) {
   const dpr = window.devicePixelRatio || 1;
-  const W = card.offsetWidth; const H = card.offsetHeight;
+  const W   = card.offsetWidth;
+  const H   = card.offsetHeight;
   if (!W || !H) return;
 
   canvas._logW = W; canvas._logH = H;
-  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+  canvas.width  = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  canvas.style.width  = W + 'px'; canvas.style.height = H + 'px';
 
   const ctx = canvas.getContext('2d');
-  ctx.scale(dpr, dpr); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.scale(dpr, dpr); ctx.lineJoin = 'round'; ctx.lineCap  = 'round';
+
   redrawAnnotations(canvas, globalId, W, H);
 }
 
-function attachDrawingListeners(card, globalId) {
+function getCardCtx(canvas) {
+  return { ctx: canvas.getContext('2d'), W: canvas._logW || canvas.offsetWidth, H: canvas._logH || canvas.offsetHeight };
+}
+
+function attachDrawingListeners(card, canvas, globalId) {
+  
   card.addEventListener('touchmove', e => {
-    if (isDrawing && activeGlobalId === globalId) e.preventDefault(); 
+    if (isDrawing && activeGlobalId === globalId) {
+      e.preventDefault(); 
+    }
   }, { passive: false });
 
   card.addEventListener('pointerdown', e => {
     updateBadge(e.pointerType);
+    
+    // 🛑 العزل التام للرسم: إذا كانت اللوحة مغلقة، تعطيل الرسم الذكي والعادي بالكامل
     if (!PEN.isPanelOpen) return; 
+
     if (e.pointerType === 'touch') return; 
     if (!PEN.drawMode && !PEN.smartCircle) return;
 
-    const canvas = document.getElementById(`cv-${globalId}`);
-    if (!canvas) return; 
-
-    const W = canvas._logW || card.offsetWidth;
-    const H = canvas._logH || card.offsetHeight;
+    const { W, H } = getCardCtx(canvas);
     if (!W || !H) return;
 
     e.preventDefault();
     card.setPointerCapture(e.pointerId);
 
-    isDrawing = true; activeGlobalId = globalId;
+    isDrawing = true;
+    activeGlobalId = globalId;
+    
     const r = card.getBoundingClientRect();
-    lastX = e.clientX - r.left; lastY = e.clientY - r.top;
+    lastX = e.clientX - r.left;
+    lastY = e.clientY - r.top;
     
     currentStrokePoints = [{ x: e.clientX, y: e.clientY }];
-    currentStroke = { color: PEN.color, size: PEN.size, eraser: PEN.eraser, points: [{ x: lastX / W, y: lastY / W }] };
+    currentStroke = {
+      color: PEN.color, size: PEN.size, eraser: PEN.eraser,
+      points: [{ x: lastX / W, y: lastY / W }]
+    };
   });
 
   card.addEventListener('pointermove', e => {
-    if (!PEN.isPanelOpen) return; 
+    if (!PEN.isPanelOpen) return; // الحماية في التمرير
     if (e.pointerType === 'touch') return;
     if (!isDrawing || activeGlobalId !== globalId) return;
-    
-    const canvas = document.getElementById(`cv-${globalId}`);
-    if (!canvas) return;
-
     e.preventDefault();
+
     const r = card.getBoundingClientRect();
-    const x = e.clientX - r.left; const y = e.clientY - r.top;
-    const ctx = canvas.getContext('2d'); const W = canvas._logW || card.offsetWidth;
+    const x = e.clientX - r.left;
+    const y = e.clientY - r.top;
+    const { ctx, W, H } = getCardCtx(canvas);
 
     ctx.beginPath();
     if (currentStroke.eraser) {
-      ctx.globalCompositeOperation = 'destination-out'; ctx.lineWidth = currentStroke.size * 5;
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.lineWidth = currentStroke.size * 5;
     } else {
-      ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = resolveStrokeColor(currentStroke.color); ctx.lineWidth = currentStroke.size;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = resolveStrokeColor(currentStroke.color);
+      ctx.lineWidth   = currentStroke.size;
     }
     ctx.moveTo(lastX, lastY); ctx.lineTo(x, y); ctx.stroke();
     
     lastX = x; lastY = y;
+    
     currentStrokePoints.push({ x: e.clientX, y: e.clientY });
     if (W) currentStroke.points.push({ x: x / W, y: y / W });
   });
@@ -1062,18 +1180,20 @@ function attachDrawingListeners(card, globalId) {
     if (!PEN.isPanelOpen) return; 
     if (e.pointerType === 'touch') return;
     if (!isDrawing || activeGlobalId !== globalId) return;
+    isDrawing = false;
+    activeGlobalId = null;
     
-    const canvas = document.getElementById(`cv-${globalId}`);
+    blockCardClick = true;
+    setTimeout(() => blockCardClick = false, 150);
     
-    isDrawing = false; activeGlobalId = null;
-    blockCardClick = true; setTimeout(() => blockCardClick = false, 150);
-    
-    if (canvas) canvas.getContext('2d').globalCompositeOperation = 'source-over';
+    const { ctx } = getCardCtx(canvas);
+    ctx.globalCompositeOperation = 'source-over';
     
     if (PEN.smartCircle && !PEN.eraser && !globalAnswers[globalId]) {
       const circleParams = checkSmartCircle(currentStrokePoints);
       if (circleParams) {
         const elementBelow = document.elementFromPoint(circleParams.cx, circleParams.cy);
+
         if (elementBelow) {
           const choiceBtn = elementBelow.closest('.choice-btn');
           if (choiceBtn && !choiceBtn.disabled) {
@@ -1082,6 +1202,7 @@ function attachDrawingListeners(card, globalId) {
               const letter = letterSpan.textContent.replace('.', '').trim().toLowerCase();
               const [fId, qIdxStr] = globalId.split('-');
               const correctLetter = filesData[fId].questions[parseInt(qIdxStr)].correct;
+              
               doAnswer(globalId, letter, correctLetter);
             }
           }
@@ -1092,21 +1213,30 @@ function attachDrawingListeners(card, globalId) {
     if (currentStroke && currentStroke.points.length >= 1) {
       if (!Array.isArray(globalAnnotations[globalId])) globalAnnotations[globalId] = [];
       currentStroke.points = currentStroke.points.map(p => ({
-        x: Math.round(p.x * 10000) / 10000, y: Math.round(p.y * 10000) / 10000
+        x: Math.round(p.x * 10000) / 10000,
+        y: Math.round(p.y * 10000) / 10000
       }));
       globalAnnotations[globalId].push(currentStroke);
       const dot = document.getElementById(`ann-dot-${globalId}`);
       if (dot) dot.classList.add('visible');
     }
-    currentStroke = null; saveState();
+    currentStroke = null;
+    
+    saveState();
   };
 
-  card.addEventListener('pointerup', endDraw);
-  card.addEventListener('pointerleave', endDraw);
+  card.addEventListener('pointerup',     endDraw);
+  card.addEventListener('pointerleave',  endDraw);
   card.addEventListener('pointercancel', endDraw);
-  card.addEventListener('pointermove', e => { if (!isDrawing && PEN.isPanelOpen) updateBadge(e.pointerType); }, { passive: true });
+
+  card.addEventListener('pointermove', e => {
+    if (!isDrawing && PEN.isPanelOpen) updateBadge(e.pointerType);
+  }, { passive: true });
 }
 
+// ═══════════════════════════════════════════
+//  ANSWER & FAVOURITES
+// ═══════════════════════════════════════════
 function doAnswer(globalId, letter, correctLetter) {
   if (globalAnswers[globalId]) return;
   globalAnswers[globalId] = letter;
@@ -1117,18 +1247,28 @@ function doAnswer(globalId, letter, correctLetter) {
   if (card) {
     card.classList.toggle('answered-correct', ok);
     card.classList.toggle('answered-wrong',  !ok);
+    
     let selectedBtnElement = null;
 
     card.querySelectorAll('.choice-btn').forEach(btn => {
       btn.disabled = true;
       const l = btn.querySelector('.cl').textContent.replace('.','').toLowerCase();
+      
       if (l === correctLetter) btn.classList.add('correct');
       if (l === letter && !ok) btn.classList.add('wrong');
+      
       if (ok && l === letter) selectedBtnElement = btn;
     });
 
-    if (ok && selectedBtnElement) fireConfetti(selectedBtnElement.getBoundingClientRect());
-    if (!ok) { const exp = card.querySelector('.q-exp'); if (exp) exp.classList.add('visible'); }
+    if (ok && selectedBtnElement) {
+      fireConfetti(selectedBtnElement.getBoundingClientRect());
+    }
+
+    if (!ok) {
+      const exp = card.querySelector('.q-exp');
+      if (exp) exp.classList.add('visible');
+    }
+    
     if (!ok && !globalFavourites.has(globalId)) toggleFav(globalId);
 
     requestAnimationFrame(() => {
@@ -1136,7 +1276,8 @@ function doAnswer(globalId, letter, correctLetter) {
       if (cv) resizeCanvas(card, cv, globalId);
     });
   }
-  updateStats(); saveState(); 
+  updateStats();
+  saveState(); 
 }
 
 function toggleFav(globalId) {
@@ -1153,9 +1294,13 @@ function toggleFav(globalId) {
   if (currentView === 'fav' && globalFavourites.size === 0) {
      document.getElementById('fav-empty-msg').style.display = 'block';
   }
-  updateStats(); saveState();
+  updateStats();
+  saveState();
 }
 
+// ═══════════════════════════════════════════
+//  STATS
+// ═══════════════════════════════════════════
 function updateStats() {
   let total = 0, correct = 0, wrong = 0, answeredCount = 0;
 
@@ -1165,7 +1310,10 @@ function updateStats() {
     questions.forEach((item, idx) => {
       const gId = `${currentFileId}-${idx}`;
       const ans = globalAnswers[gId];
-      if (ans) { answeredCount++; if (ans === item.correct) correct++; else wrong++; }
+      if (ans) {
+        answeredCount++;
+        if (ans === item.correct) correct++; else wrong++;
+      }
     });
   } else if (currentView === 'fav') {
     total = globalFavourites.size;
@@ -1173,7 +1321,10 @@ function updateStats() {
       const ans = globalAnswers[gId];
       const [fId, qIdxStr] = gId.split('-');
       const item = filesData[fId].questions[parseInt(qIdxStr, 10)];
-      if (ans && item) { answeredCount++; if (ans === item.correct) correct++; else wrong++; }
+      if (ans && item) {
+        answeredCount++;
+        if (ans === item.correct) correct++; else wrong++;
+      }
     });
   }
 
@@ -1185,28 +1336,34 @@ function updateStats() {
   document.getElementById('progress-fill').style.width = pct + '%';
 }
 
+// ═══════════════════════════════════════════
+//  TABS & NAVIGATION
+// ═══════════════════════════════════════════
 document.getElementById('tab-all').addEventListener('click', () => {
   if (currentView === 'all') return;
-  saveCurrentScroll(); currentView = 'all';
+  saveCurrentScroll(); // حفظ مكان المفضلة قبل التغيير
+  currentView = 'all';
   document.getElementById('tab-all').classList.add('active');
   document.getElementById('tab-fav').classList.remove('active');
   document.getElementById('file-select').style.display = '';
   document.getElementById('reset-btn').textContent = '↺ Reset File';
-  document.getElementById('export-pdf-btn').style.display = 'none';
-  initView(currentFileId);
+  renderAll();
 });
 
 document.getElementById('tab-fav').addEventListener('click', () => {
   if (currentView === 'fav') return;
-  saveCurrentScroll(); currentView = 'fav';
+  saveCurrentScroll(); // حفظ مكان الملف قبل التغيير
+  currentView = 'fav';
   document.getElementById('tab-fav').classList.add('active');
   document.getElementById('tab-all').classList.remove('active');
   document.getElementById('file-select').style.display = 'none';
   document.getElementById('reset-btn').textContent = '↺ Reset Favs';
-  document.getElementById('export-pdf-btn').style.display = 'block';
-  initView('fav');
+  renderFav();
 });
 
+// ═══════════════════════════════════════════
+//  RESET
+// ═══════════════════════════════════════════
 document.getElementById('reset-btn').addEventListener('click', () => {
   if (!confirm('Reset answers for this view? (Drawings are kept)')) return;
   
@@ -1218,7 +1375,7 @@ document.getElementById('reset-btn').addEventListener('click', () => {
   }
   
   document.querySelectorAll('.q-card').forEach(card => {
-    const gId = card.dataset.gid;
+    const gId = card.id.replace('card-', '');
     if (currentView === 'all' && !gId.startsWith(currentFileId+'-')) return;
     if (currentView === 'fav' && !globalFavourites.has(gId)) return;
 
@@ -1228,6 +1385,7 @@ document.getElementById('reset-btn').addEventListener('click', () => {
     });
     const exp = card.querySelector('.q-exp');
     if (exp) exp.classList.remove('visible', 'force-visible');
+    
     const expBtn = card.querySelector('.exp-btn');
     if (expBtn) expBtn.classList.remove('active');
     
@@ -1237,180 +1395,18 @@ document.getElementById('reset-btn').addEventListener('click', () => {
     });
   });
 
-  updateStats(); saveState(); 
+  updateStats();
+  saveState(); 
 });
 
 // ═══════════════════════════════════════════
-//  EXPORT TO PDF (الحل الجذري المستقر)
+//  FILE LOADING & SWITCHING
 // ═══════════════════════════════════════════
-document.getElementById('export-pdf-btn').addEventListener('click', () => {
-  if (globalFavourites.size === 0) {
-    showToast('⚠️ No favourites to export as PDF!'); return;
-  }
-
-  showToast('⏳ Generating PDF layout...', 2000);
-
-  let printZone = document.getElementById('print-zone');
-  if (printZone) printZone.remove(); 
-  
-  printZone = document.createElement('div');
-  printZone.id = 'print-zone';
-  document.body.appendChild(printZone);
-
-  const header = document.createElement('h1');
-  header.textContent = '★ My Favourites - QuizBoard';
-  header.style.textAlign = 'center';
-  header.style.marginBottom = '2rem';
-  header.style.color = '#000000';
-  printZone.appendChild(header);
-
-  const favArray = Array.from(globalFavourites);
-  const canvasesToDraw = [];
-
-  favArray.forEach((globalId, idx) => {
-    const [fId, qIdxStr] = globalId.split('-');
-    const item = filesData[fId]?.questions[parseInt(qIdxStr, 10)];
-    if (!item) return;
-
-    const card = document.createElement('div');
-    card.style.position = 'relative';
-    card.style.border = '1px solid #ccc';
-    card.style.borderRadius = '12px';
-    card.style.padding = '20px';
-    card.style.marginBottom = '30px';
-    card.style.pageBreakInside = 'avoid'; 
-    card.style.background = '#ffffff'; 
-    card.style.color = '#000000'; 
-
-    const cardHeader = document.createElement('div');
-    cardHeader.style.display = 'flex';
-    cardHeader.style.justifyContent = 'space-between';
-    cardHeader.style.marginBottom = '15px';
-    cardHeader.innerHTML = `
-      <strong style="color: #0ea5a0; font-family: monospace; font-size: 1.1rem;">Q${idx + 1}</strong>
-      <span style="font-size: 0.8rem; color: #666; font-family: sans-serif;">${filesData[fId].name}</span>
-    `;
-    card.appendChild(cardHeader);
-
-    const qText = document.createElement('p');
-    qText.textContent = item.q;
-    qText.style.fontSize = '1.05rem';
-    qText.style.lineHeight = '1.6';
-    qText.style.marginBottom = '15px';
-    card.appendChild(qText);
-
-    const ans = globalAnswers[globalId];
-    item.choices.forEach(ch => {
-      const isCorrect = (ch.l === item.correct);
-      const isUserAns = (ch.l === ans);
-
-      const chDiv = document.createElement('div');
-      chDiv.style.padding = '8px 12px';
-      chDiv.style.marginBottom = '8px';
-      chDiv.style.borderRadius = '6px';
-      chDiv.style.border = '1px solid #eee';
-      chDiv.style.fontSize = '0.95rem';
-      
-      if (ans) { 
-        if (isCorrect) {
-          chDiv.style.backgroundColor = '#e6f4ea';
-          chDiv.style.borderColor = '#4caf87';
-        } else if (isUserAns) {
-          chDiv.style.backgroundColor = '#fce8e6';
-          chDiv.style.borderColor = '#e05c5c';
-        }
-      } 
-      chDiv.innerHTML = `<strong style="font-family: monospace; color: #333; margin-right: 8px;">${ch.l}.</strong> <span style="color:#000;">${ch.t}</span>`;
-      card.appendChild(chDiv);
-    });
-
-    if (item.exp) {
-      const expDiv = document.createElement('div');
-      expDiv.style.marginTop = '15px';
-      expDiv.style.padding = '12px';
-      expDiv.style.backgroundColor = '#f4f7f6';
-      expDiv.style.borderLeft = '4px solid #0ea5a0';
-      expDiv.style.fontSize = '0.88rem';
-      expDiv.style.color = '#000000';
-      expDiv.innerHTML = `<strong style="color:#0ea5a0;">Explanation:</strong> ${item.exp}`;
-      card.appendChild(expDiv);
-    }
-
-    const canvas = document.createElement('canvas');
-    canvas.style.position = 'absolute';
-    canvas.style.top = '0'; canvas.style.left = '0';
-    canvas.style.width = '100%'; canvas.style.height = '100%';
-    canvas.style.pointerEvents = 'none'; canvas.style.zIndex = '10';
-    card.appendChild(canvas);
-
-    printZone.appendChild(card);
-    canvasesToDraw.push({ canvas, card, globalId });
-  });
-
-  // إعطاء وقت للمتصفح ليقوم ببناء الـ DOM بالكامل (وهو مخفي) قبل الرسم
-  setTimeout(() => {
-    canvasesToDraw.forEach(({ canvas, card, globalId }) => {
-      const W = card.offsetWidth; const H = card.offsetHeight;
-      if (W && H) {
-        const printDpr = 2; 
-        canvas.width = W * printDpr; canvas.height = H * printDpr;
-        canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
-        const ctx = canvas.getContext('2d');
-        ctx.scale(printDpr, printDpr); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-        redrawAnnotationsForPrint(canvas, globalId, W, H);
-      }
-    });
-
-    // نعطي الكانفاس فرصة بسيطة جداً ليظهر بالذاكرة، ثم نستدعي الطباعة
-    // بدون أي تلاعب بالـ UI أو المستمعات، لأن الـ CSS سيقوم بالمهمة!
-    setTimeout(() => {
-      window.print();
-    }, 400);
-
-  }, 300);
-});
-
-function redrawAnnotationsForPrint(canvas, globalId, W, H) {
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, W, H);
-  const strokes = globalAnnotations[globalId];
-  if (!Array.isArray(strokes)) return;
-
-  const printColor = (color) => {
-    if (color === '#ffffff' || color.toLowerCase() === '#e8edf5') return '#000000';
-    return color;
-  };
-
-  strokes.forEach(s => {
-    if (!s.points || !s.points.length) return;
-    if (s.points.length === 1) {
-      const p = s.points[0];
-      const r = Math.max((s.eraser ? (s.size || 4) * 5 : (s.size || 4)) / 2, 1);
-      ctx.globalCompositeOperation = s.eraser ? 'destination-out' : 'source-over';
-      ctx.fillStyle = s.eraser ? '#000000' : printColor(s.color);
-      ctx.beginPath(); ctx.arc(p.x * W, p.y * W, r, 0, Math.PI * 2); ctx.fill();
-      return;
-    }
-    ctx.beginPath();
-    if (s.eraser) {
-      ctx.globalCompositeOperation = 'destination-out'; ctx.lineWidth = (s.size || 4) * 5;
-    } else {
-      ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = printColor(s.color); ctx.lineWidth = s.size || 4;
-    }
-    s.points.forEach((p, i) => {
-      const px = p.x * W, py = p.y * W;
-      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-    });
-    ctx.stroke();
-  });
-  ctx.globalCompositeOperation = 'source-over';
-}
-
 function switchFile(fId) {
-  if (currentFileId !== fId) { saveCurrentScroll(); } 
+  if (currentFileId !== fId) saveCurrentScroll(); // حفظ المكان الحالي قبل التبديل لملف آخر
   currentFileId = fId;
   document.getElementById('file-select').value = fId;
-  if (currentView === 'all') initView(currentFileId, true);
+  if (currentView === 'all') renderAll();
   saveState();
 }
 
@@ -1418,48 +1414,66 @@ document.getElementById('file-select').addEventListener('change', e => { switchF
 
 function processFiles(filesList) {
   let loadedCount = 0; let addedAny = false; let firstNewFid = null;
+
   Array.from(filesList).forEach(f => {
     const r = new FileReader();
     r.onload = e => {
       const parsed = parseQuestions(e.target.result);
       if (parsed.length) {
-        fileCounter++; const fId = 'f' + fileCounter;
+        fileCounter++;
+        const fId = 'f' + fileCounter;
         filesData[fId] = { name: f.name, questions: parsed };
-        fileOrder.push(fId); addedAny = true; if (!firstNewFid) firstNewFid = fId;
+        fileOrder.push(fId);
+        addedAny = true;
+        if (!firstNewFid) firstNewFid = fId;
+
         const opt = document.createElement('option');
         opt.value = fId; opt.textContent = f.name;
         document.getElementById('file-select').appendChild(opt);
       }
+      
       loadedCount++;
       if (loadedCount === filesList.length) {
         if (addedAny) {
           document.getElementById('upload-screen').style.display = 'none';
           document.getElementById('quiz-screen').style.display   = 'block';
+          
           if (currentView !== 'all') {
-             saveCurrentScroll(); currentView = 'all';
+             saveCurrentScroll();
+             currentView = 'all';
              document.getElementById('tab-all').classList.add('active');
              document.getElementById('tab-fav').classList.remove('active');
              document.getElementById('file-select').style.display = '';
              document.getElementById('reset-btn').textContent = '↺ Reset File';
-             document.getElementById('export-pdf-btn').style.display = 'none';
           }
-          switchFile(firstNewFid); saveState(); 
-        } else { alert('No valid questions found in the provided files.'); }
+          switchFile(firstNewFid);
+          saveState(); 
+        } else {
+          alert('No valid questions found in the provided files.');
+        }
       }
     };
     r.readAsText(f, 'UTF-8');
   });
 }
 
-document.getElementById('file-input').addEventListener('change', e => { if (e.target.files.length) processFiles(e.target.files); });
+// ═══════════════════════════════════════════
+//  EVENTS FOR UPLOADING
+// ═══════════════════════════════════════════
+document.getElementById('file-input').addEventListener('change', e => {
+  if (e.target.files.length) processFiles(e.target.files);
+});
+
 const dz = document.getElementById('drop-zone');
 dz.addEventListener('dragover',  e => { e.preventDefault(); dz.classList.add('over'); });
 dz.addEventListener('dragleave', () => dz.classList.remove('over'));
 dz.addEventListener('drop', e => {
   e.preventDefault(); dz.classList.remove('over');
   const files = Array.from(e.dataTransfer.files).filter(f => f.name.endsWith('.txt'));
-  if (files.length) processFiles(files); else alert('Please drop .txt files.');
+  if (files.length) processFiles(files);
+  else alert('Please drop .txt files.');
 });
+
 document.getElementById('add-file-btn').addEventListener('click', () => { document.getElementById('add-file-input').click(); });
 document.getElementById('add-file-input').addEventListener('change', e => {
   if (e.target.files.length) processFiles(e.target.files);
@@ -1468,48 +1482,58 @@ document.getElementById('add-file-input').addEventListener('change', e => {
 
 document.getElementById('demo-btn').addEventListener('click', () => {
   const demoText = `The clinical definition of infertility is the inability to achieve pregnancy after regular unprotected intercourse for a duration of:
-6 months
-12 months*
-18 months
-24 months
-EXP: Infertility is defined as inability to achieve pregnancy after 12 months of regular unprotected intercourse.
+a. 6 months
+b. 12 months*
+c. 18 months
+d. 24 months
+Exp: Infertility is defined as inability to achieve pregnancy after 12 months of regular unprotected intercourse.
 =====
 The percentage of couples expected to conceive within 12 months of regular unprotected intercourse without medical intervention is:
-50%
-70%
-85%*
-95%
-EXP: 85% of couples are expected to achieve pregnancy within 12 months without medical assistance.`;
+a. 50%
+b. 70%
+c. 85%*
+d. 95%
+Exp: 85% of couples are expected to achieve pregnancy within 12 months without medical assistance.`;
+  
   fileCounter++; const fId = 'f' + fileCounter;
   filesData[fId] = { name: 'Demo Questions.txt', questions: parseQuestions(demoText) };
   fileOrder.push(fId);
-  const opt = document.createElement('option'); opt.value = fId; opt.textContent = 'Demo Questions.txt';
+
+  const opt = document.createElement('option');
+  opt.value = fId; opt.textContent = 'Demo Questions.txt';
   document.getElementById('file-select').appendChild(opt);
+
   document.getElementById('upload-screen').style.display = 'none';
-  document.getElementById('quiz-screen').style.display = 'block';
+  document.getElementById('quiz-screen').style.display   = 'block';
   
   if (currentView !== 'all') {
-     saveCurrentScroll(); currentView = 'all';
+     saveCurrentScroll();
+     currentView = 'all';
      document.getElementById('tab-all').classList.add('active');
      document.getElementById('tab-fav').classList.remove('active');
      document.getElementById('file-select').style.display = '';
      document.getElementById('reset-btn').textContent = '↺ Reset File';
-     document.getElementById('export-pdf-btn').style.display = 'none';
   }
-  switchFile(fId); saveState(); 
+  switchFile(fId);
+  saveState(); 
 });
 
-function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
 
-(async () => {
-  try {
-    await loadState();
-    buildPenToolbar();
-    applyPenPanelState();
-  } finally {
-    document.documentElement.classList.remove('app-loading');
-  }
-})();
+// ═══════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════
+try {
+  loadState();
+  buildPenToolbar();
+  applyPenPanelState();
+} finally {
+  // إظهار الواجهة بعد اكتمال استعادة كل البيانات (الثيم/الملفات/الإعدادات/الرسومات)
+  document.documentElement.classList.remove('app-loading');
+}
+
 </script>
 </body>
 </html>

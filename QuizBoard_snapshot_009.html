@@ -3,52 +3,51 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QuizBoard Pro v6.3</title>
+<title>QuizBoard Pro - Snapshot 009</title>
 <style>
   :root {
-    --bg:       #161a20;
-    --surface:  #252b35;
-    --card:     #1e232b;
-    --border:   #343c49;
-    --teal:     #7ba3e0;
-    --teal-dim: #7ba3e01a;
-    --teal-mid: #7ba3e040;
-    --red:      #d9807a;
-    --green:    #79b78f;
-    --yellow:   #d3aa5c;
-    --text:     #d6d9de;
-    --muted:    #8f98a7;
-    --pt-bg:    #1b2027;
-
-    --hover-border: #8b8fd6;
-    --hover-bg:     #8b8fd618;
+    --bg:       #0f1623;
+    --surface:  #1a2235;
+    --card:     #1e2a40;
+    --border:   #2a3a55;
+    --teal:     #0ea5a0;
+    --teal-dim: #0ea5a018;
+    --teal-mid: #0ea5a040;
+    --red:      #e05c5c;
+    --green:    #4caf87;
+    --yellow:   #f0a500;
+    --text:     #e8edf5;
+    --muted:    #7a8ba8;
+    --pt-bg:    #131c2e;
+    
+    --hover-border: #6366f1;
+    --hover-bg:     #6366f118;
 
     --mono: 'Courier New', Courier, monospace;
     --sans: 'Segoe UI', system-ui, sans-serif;
   }
 
   :root.light-mode {
-    --bg:       #f3ecdd;
-    --surface:  #f6f0e2;
-    --card:     #faf5e9;
-    --border:   #ddd2bb;
-    --teal:     #1e4b8f;
-    --teal-dim: #1e4b8f14;
-    --teal-mid: #1e4b8f40;
-    --red:      #ad443d;
-    --green:    #3a7650;
-    --yellow:   #966000;
-    --text:     #3b352b;
-    --muted:    #71665a;
-    --pt-bg:    #ede4d1;
+    --bg:       #f4f7f6;
+    --surface:  #ffffff;
+    --card:     #ffffff;
+    --border:   #d1d9e6;
+    --teal:     #0c8b87;
+    --teal-dim: #0c8b8718;
+    --teal-mid: #0c8b8740;
+    --red:      #d93838;
+    --green:    #2e8c63;
+    --yellow:   #d69100;
+    --text:     #1e2a40;
+    --muted:    #64748b;
+    --pt-bg:    #eaeff5;
 
-    --hover-border: #5b55b5;
-    --hover-bg:     #5b55b514;
+    --hover-border: #4f46e5;
+    --hover-bg:     #4f46e515;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { color-scheme: dark; overflow-x: clip; /* يمنع horizontal scroll لما الـ zoom wrapper بيتجاوز الـ viewport */ }
-  html.light-mode { color-scheme: light; }
+  html { color-scheme: dark light; overflow-x: clip; /* يمنع horizontal scroll لما الـ zoom wrapper بيتجاوز الـ viewport */ }
   html.app-loading body { visibility: hidden; }
   body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; transition: background .3s, color .3s; font-size: 14px; }
 
@@ -162,6 +161,15 @@
   }
   .pt-label { font-size: .72rem; color: var(--muted); font-family: var(--mono); letter-spacing: .04em; white-space: nowrap; margin-right: 2px; }
   .pt-sep { width: 1px; height: 20px; background: var(--border); flex-shrink: 0; }
+
+  #pt-colors {
+    display: flex; align-items: center; gap: 6px; overflow-x: auto;
+    max-width: 160px; padding: 4px 2px; scroll-snap-type: x mandatory;
+    scroll-behavior: smooth; -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+  }
+  #pt-colors::-webkit-scrollbar { height: 4px; }
+  #pt-colors::-webkit-scrollbar-thumb { background-color: var(--border); border-radius: 10px; }
 
   .pt-color {
     width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; cursor: pointer;
@@ -286,9 +294,9 @@
   .choice-btn:disabled { cursor: default; }
   .choice-btn .cl     { font-family: var(--mono); font-size: .8rem; color: var(--muted); min-width: 18px; pointer-events: none; }
   .choice-btn .c-text { pointer-events: none; } /* يمنع تداخل العناصر الداخلية مع Smart Circle */
-  .choice-btn.correct { border-color: var(--green); background: color-mix(in srgb, var(--green) 13%, transparent); }
+  .choice-btn.correct { border-color: var(--green); background: #4caf8715; }
   .choice-btn.correct .cl { color: var(--green); }
-  .choice-btn.wrong   { border-color: var(--red);   background: color-mix(in srgb, var(--red) 11%, transparent); }
+  .choice-btn.wrong   { border-color: var(--red);   background: #e05c5c15; }
   .choice-btn.wrong .cl   { color: var(--red); }
 
   .q-exp {
@@ -305,10 +313,13 @@
   ::-webkit-scrollbar { width: 6px; }
   ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
 
-  .choice-btn.just-correct { animation: softGlow 1s ease-out; }
-  @keyframes softGlow {
-    0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 55%, transparent); }
-    100% { box-shadow: 0 0 0 9px transparent; }
+  .particle {
+    position: fixed; pointer-events: none; z-index: 9999;
+    animation: popParticle 1.4s cubic-bezier(0.15, 0.9, 0.2, 1) forwards;
+  }
+  @keyframes popParticle {
+    0% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+    100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(0) rotate(var(--rot)); opacity: 0; }
   }
 
   .loader { display: none; text-align: center; padding: 2rem; color: var(--muted); font-size: 0.9rem; }
@@ -318,6 +329,9 @@
     /* .quiz-body: عرضها ثابت 390px على كل الأجهزة — مش محتاج override */
     .q-header   { padding: 1.2rem 0.5rem 1rem; }
     .q-choices  { padding: 0 0.5rem 1.2rem; }
+    .pen-toolbar { gap: 5px; padding: .4rem .75rem; }
+    #pt-colors { max-width: 130px; }
+    .pt-color   { width: 19px; height: 19px; }
     .topbar-row1 .logo { font-size: 1rem; }
   }
 
@@ -336,9 +350,9 @@
     --surface:      #ffffff;
     --card:         #ffffff;
     --border:       #d1d9e6;
-    --teal:         #1e4b8f;
-    --teal-dim:     #1e4b8f18;
-    --teal-mid:     #1e4b8f40;
+    --teal:         #0c8b87;
+    --teal-dim:     #0c8b8718;
+    --teal-mid:     #0c8b8740;
     --red:          #d93838;
     --green:        #2e8c63;
     --yellow:       #d69100;
@@ -375,88 +389,6 @@
     /* canvas-container لازم يكون visible مش hidden عشان الـ img تطلع */
     #print-zone .canvas-container { overflow: visible !important; }
   }
-
-  /* ═══ v6.3 — comfort & touch ═══ */
-  .topbar { transition: transform .25s ease; }
-  .topbar.bar-hidden { transform: translateY(-101%); }
-  .topbar-row1 { flex-wrap: nowrap; }
-  .topbar .file-select { max-width: 260px; min-width: 0; min-height: 44px; font-size: .95rem; }
-  .spacer { margin-left: auto; }
-  .topbar .icon-btn, .topbar .tab-btn { min-height: 44px; min-width: 44px; }
-  .topbar .tab-btn { font-size: .95rem; }
-  .zoom-group { display: flex; align-items: center; flex-shrink: 0; }
-  .zoom-group .icon-btn { font-size: .95rem; font-weight: 600; }
-  #zoom-label { font-size: .75rem; color: var(--muted); min-width: 40px; text-align: center; }
-  #export-pdf-btn { margin-left: auto; min-height: 40px; }
-  .menu {
-    display: none; position: absolute; right: 1rem; top: 3.6rem; z-index: 400; min-width: 220px; padding: .4rem;
-    background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 32px #00000050;
-  }
-  .menu.open { display: block; }
-  .menu button {
-    display: block; width: 100%; min-height: 48px; padding: 0 .9rem; margin: 0; text-align: left;
-    background: none; border: none; border-radius: 8px; color: var(--text); font: inherit; font-size: .95rem; cursor: pointer;
-  }
-  .menu button:active { background: var(--teal-dim); }
-  .menu #delete-file-btn { color: var(--red); border-top: 1px solid var(--border); border-radius: 0 0 8px 8px; }
-
-  /* bigger touch areas without changing the card layout (keeps drawings aligned) */
-  .fav-btn::after, .exp-btn::after { content: ''; position: absolute; inset: -11px -4px; }
-  .fav-btn::after { right: -14px; }
-  .exp-btn::after { left: -12px; }
-  .q-exp .exp-ar { display: block; direction: rtl; text-align: right; font-size: .95rem; line-height: 1.8; }
-
-  /* ── floating pen rail ── */
-  .pen-toolbar {
-    display: none; position: fixed; z-index: 350; right: 10px; top: 50%; transform: translateY(-50%);
-    flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 4px; padding: 6px;
-    max-height: calc(100vh - 16px); background: var(--card); border: 1px solid var(--border);
-    border-radius: 18px; box-shadow: 0 8px 28px #00000040;
-  }
-  .pen-toolbar.left { right: auto; left: 10px; }
-  .pen-toolbar.bottom {
-    top: auto; bottom: 8px; left: 50%; right: auto; transform: translateX(-50%);
-    flex-direction: row; flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100vw - 12px);
-  }
-  .pen-toolbar .pt-btn {
-    width: 52px; height: 52px; padding: 2px; border-radius: 12px; border-color: transparent; background: none;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 1.15rem; line-height: 1.1;
-  }
-  .pen-toolbar .pt-btn small { font-size: .62rem; margin-top: 2px; }
-  .pen-toolbar .pt-btn.active-tool { border-color: var(--teal); }
-  .pen-toolbar .pt-btn.eraser-on    { border-color: var(--red); }
-  .pen-toolbar .pt-btn.smart-on     { border-color: var(--yellow); }
-  .pen-toolbar .pt-btn.red-force-on { border-color: var(--red); }
-  #pt-swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); display: block; }
-  .pt-pop {
-    display: none; position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%);
-    background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 10px;
-    box-shadow: 0 8px 28px #00000050;
-  }
-  .pt-pop.open { display: block; }
-  .pen-toolbar.left .pt-pop { right: auto; left: calc(100% + 8px); }
-  .pen-toolbar.bottom .pt-pop { top: auto; bottom: calc(100% + 8px); right: auto; left: 50%; transform: translateX(-50%); }
-  #pt-colors { display: grid; grid-template-columns: repeat(5, 40px); gap: 8px; }
-  .pt-color { width: 40px; height: 40px; }
-  #pt-sizes { display: grid; grid-template-columns: repeat(3, 56px); gap: 6px; }
-  .pt-size { min-height: 44px; font-size: .85rem; }
-  .pt-preview-wrap { justify-content: center; width: 34px; height: 34px; margin: 0; }
-  .pt-input-badge { margin: 0; font-size: .8rem; padding: 1px 8px; }
-
-  #next-btn {
-    position: fixed; z-index: 340; bottom: 14px; left: 14px; min-height: 48px; padding: 0 18px;
-    border-radius: 24px; border: 1px solid var(--teal-mid); background: var(--card); color: var(--teal);
-    font: 600 .95rem var(--sans); box-shadow: 0 6px 20px #00000040; cursor: pointer;
-  }
-  #next-btn.right { left: auto; right: 14px; }
-  @media (max-width: 480px) {
-    .pen-toolbar .pt-btn { width: 40px; height: 46px; }
-    .pen-toolbar.bottom { gap: 1px; padding: 4px; flex-wrap: nowrap; }
-    .pen-toolbar .pt-btn small { font-size: .52rem; white-space: nowrap; }
-    .pt-input-badge { display: none; }
-  }
-  @media (max-width: 649px) { .zoom-group, .topbar .logo { display: none; } }
-  @media (prefers-reduced-motion: reduce) { .topbar { transition: none; } .choice-btn.just-correct { animation: none; } }
 </style>
 </head>
 <body>
@@ -482,31 +414,45 @@
     <div class="topbar-row1">
       <div class="logo" id="home-logo" title="Back to Home">Quiz<span>Board</span></div>
       <select id="file-select" class="file-select" title="Switch File"></select>
-      <button class="icon-btn" id="add-file-btn" title="Add more files">➕</button>
+      <button class="icon-btn" id="add-file-btn"    title="Add more files">➕</button>
+      <button class="icon-btn" id="delete-file-btn" title="Delete current file" style="color:#e05c5c">🗑</button>
       <input type="file" id="add-file-input" accept=".txt,.pdf" multiple style="display:none">
-      <span class="spacer"></span>
-      <div class="zoom-group">
-        <button class="icon-btn" id="zoom-out-btn" title="Smaller">A−</button>
-        <span id="zoom-label"></span>
-        <button class="icon-btn" id="zoom-in-btn" title="Bigger">A+</button>
-      </div>
-      <button class="icon-btn" id="theme-btn" title="Dim / Paper theme">☀️</button>
-      <button class="icon-btn" id="menu-btn" title="More">⋯</button>
+      <button class="icon-btn" id="data-btn" title="Export / Import data">💾</button>
+      <button class="icon-btn" id="theme-btn" title="Toggle Light/Dark Mode" style="margin-left:auto">☀️</button>
     </div>
-    <div class="menu" id="menu">
-      <button id="data-btn">💾 Export / Import</button>
-      <button id="reset-btn">↺ Reset File</button>
-      <button id="delete-file-btn">🗑 Delete this file</button>
-    </div>
-
+    
     <div class="topbar-row2">
       <button class="tab-btn active" id="tab-all">All</button>
       <button class="tab-btn"        id="tab-fav">★ Favourites</button>
+      
       <div style="width: 1px; height: 16px; background: var(--border); margin: 0 4px;"></div>
       <button class="tab-btn" id="toggle-pen-btn" title="Toggle Pen Tools">✒️ Pen</button>
-      <button class="reset-btn" id="export-pdf-btn" style="display: none; border-color: var(--teal); color: var(--teal);" title="Download Favourites as PDF">📄 Export PDF</button>
+
+      <button class="reset-btn" id="reset-btn">↺ Reset File</button>
+      
+      <button class="reset-btn" id="export-pdf-btn" style="display: none; margin-left: 5px; border-color: var(--teal); color: var(--teal);" title="Download Favourites as PDF">📄 Export PDF</button>
     </div>
 
+    <div class="pen-toolbar" id="pen-toolbar">
+      <span class="pt-label">PEN</span>
+      <button class="pt-btn active-tool" id="pt-draw-btn" title="Draw mode">✏ Draw</button>
+      <button class="pt-btn" id="pt-erase-btn" title="Eraser mode">⌫ Erase</button>
+      <button class="pt-btn" id="pt-smart-btn" title="Draw a circle to select an answer">⭕ Smart Select</button>
+      <button class="pt-btn" id="pt-clear-btn" title="Clear all annotations">🗑 Clear all</button>
+
+      <div class="pt-sep"></div>
+      <span class="pt-label">COLOR</span>
+      <button class="pt-btn red-force-on" id="pt-forcered-btn" title="Force red ink on wrong-answered questions. Click to allow free color choice on them.">🔴 Force on Wrong</button>
+      <div id="pt-colors"></div>
+
+      <div class="pt-sep"></div>
+      <span class="pt-label">SIZE</span>
+      <div id="pt-sizes"></div>
+
+      <div class="pt-preview-wrap"><div class="pt-preview" id="pt-preview"></div></div>
+      <div class="pt-input-badge mouse" id="pt-badge">mouse</div>
+    </div>
+    
     <div class="progress-bar-wrap" style="display:none"><div class="progress-bar-fill" id="progress-fill"></div></div>
 
     <div class="stats-bar">
@@ -517,21 +463,6 @@
       <span class="s-skip">◌ <b id="s-skip">0</b></span>
     </div>
   </div>
-
-  <div class="pen-toolbar" id="pen-toolbar">
-    <button class="pt-btn active-tool" id="pt-draw-btn" title="Draw mode">✏️<small>Draw</small></button>
-    <button class="pt-btn" id="pt-erase-btn" title="Eraser mode">⌫<small>Erase</small></button>
-    <button class="pt-btn" id="pt-smart-btn" title="Draw a circle to select an answer">⭕<small>Select</small></button>
-    <button class="pt-btn" id="pt-color-btn" title="Colour"><span id="pt-swatch"></span><small>Color</small></button>
-    <button class="pt-btn" id="pt-size-btn" title="Pen size"><span class="pt-preview-wrap"><span class="pt-preview" id="pt-preview"></span></span><small>Size</small></button>
-    <button class="pt-btn red-force-on" id="pt-forcered-btn" title="Force red ink on wrong-answered questions">🔴<small>On wrong</small></button>
-    <button class="pt-btn" id="pt-clear-btn" title="Clear all annotations">🧹<small>Clear</small></button>
-    <button class="pt-btn" id="pt-side-btn" title="Move to the other side">⇄<small>Side</small></button>
-    <div class="pt-input-badge mouse" id="pt-badge">⌖</div>
-    <div class="pt-pop" id="pop-color"><div id="pt-colors"></div></div>
-    <div class="pt-pop" id="pop-size"><div id="pt-sizes"></div></div>
-  </div>
-  <button id="next-btn" title="Jump to the next unanswered question">Next ↓</button>
 
   <div id="quiz-scroll-x">
     <div class="quiz-body" id="quiz-body">
@@ -604,9 +535,9 @@ function idbDel(key) {
   }));
 }
 
-const PEN = { drawMode: true, eraser: false, smartCircle: false, color: '#2f6fd0', size: 3, isPanelOpen: false, forceRedOnWrong: true };
+const PEN = { drawMode: true, eraser: false, smartCircle: false, color: '#0ea5a0', size: 3, isPanelOpen: false, forceRedOnWrong: true };
 const COLORS = [
-  { hex: '#2f6fd0', label: 'Dark blue' }, { hex: '#e05c5c', label: 'Red' }, { hex: '#f0a500', label: 'Yellow' },
+  { hex: '#0ea5a0', label: 'Teal' }, { hex: '#e05c5c', label: 'Red' }, { hex: '#f0a500', label: 'Yellow' },
   { hex: '#4caf87', label: 'Green' }, { hex: '#3b82f6', label: 'Blue' }, { hex: '#ec4899', label: 'Pink' },
   { hex: '#f97316', label: 'Orange' }, { hex: '#a78bfa', label: 'Purple' }, { hex: '#000000', label: 'Black' }, { hex: '#ffffff', label: 'White' }
 ];
@@ -630,8 +561,6 @@ let maxSeenTs = Date.now();     // "ساعة منطقية" — أعلى وقت �
                                  // إن أي حدث جديد محلي يترتب بعد أي حاجة استقبلناها، حتى لو ساعة
                                  // الجهاز نفسه متأخرة عن الجهاز التاني
 let currentView = 'all'; 
-const UI = { scale: 1.3, penSide: 'right' };
-let currentZoom = 1;
 
 let renderedCounts = {}; 
 const CHUNK_SIZE = 10;
@@ -702,6 +631,27 @@ function restoreScroll() {
   setTimeout(() => window.scrollTo({ top: pos, behavior: 'instant' }), 50);
 }
 
+function fireConfetti(rect) {
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+  const colors = ['#4caf87', '#f0a500', '#0ea5a0', '#e05c5c', '#3b82f6'];
+  for (let i = 0; i < 35; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+    p.style.left = centerX + 'px'; p.style.top = centerY + 'px';
+    const size = Math.random() * 6 + 4;
+    p.style.width = size + 'px'; p.style.height = size + 'px';
+    if (Math.random() > 0.5) p.style.borderRadius = '50%'; 
+    const angle = Math.random() * Math.PI * 2;
+    const distance = Math.random() * 120 + 40; 
+    const tx = Math.cos(angle) * distance; const ty = Math.sin(angle) * distance - 50; 
+    p.style.setProperty('--tx', `${tx}px`); p.style.setProperty('--ty', `${ty}px`); p.style.setProperty('--rot', `${Math.random() * 360}deg`);
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 1400);
+  }
+}
+
 function showToast(msg, ms = 4000) {
   const t = document.getElementById('toast');
   if (!t) return;
@@ -718,7 +668,6 @@ function saveState() {
     smartCircle: PEN.smartCircle, penPanelOpen: PEN.isPanelOpen,
     penColor: PEN.color, penSize: PEN.size, penEraser: PEN.eraser, penDrawMode: PEN.drawMode,
     forceRedOnWrong: PEN.forceRedOnWrong,
-    uiScale: UI.scale, penSide: UI.penSide, scrollZoom: currentZoom,
     answerTimestamps, favTimestamps, annotationTombstones, fileTombstones, maxSeenTs
   };
   document.getElementById('clear-all-data').style.display = fileOrder.length ? 'block' : 'none';
@@ -747,17 +696,11 @@ async function loadState() {
 
     if (state.smartCircle !== undefined) PEN.smartCircle = state.smartCircle;
     if (state.penPanelOpen !== undefined) PEN.isPanelOpen = state.penPanelOpen;
-    if (state.penColor !== undefined) PEN.color = state.penColor === '#0ea5a0' ? '#2f6fd0' : state.penColor;
+    if (state.penColor !== undefined) PEN.color = state.penColor;
     if (state.penSize !== undefined) PEN.size = state.penSize;
     if (state.penEraser !== undefined) PEN.eraser = state.penEraser;
     if (state.penDrawMode !== undefined) PEN.drawMode = state.penDrawMode;
     if (state.forceRedOnWrong !== undefined) PEN.forceRedOnWrong = state.forceRedOnWrong;
-
-    if (state.uiScale) UI.scale = state.uiScale;
-    if (state.penSide) UI.penSide = state.penSide;
-    applyQuizBodyZoom();
-    const zr = currentZoom / (state.scrollZoom || Math.min(1, window.innerWidth / 650));
-    Object.keys(scrollPositions).forEach(k => scrollPositions[k] *= zr);
 
     if (state.isLightMode) {
       document.documentElement.classList.add('light-mode');
@@ -820,6 +763,7 @@ function buildPenToolbar() {
       dot.classList.add('selected');
       document.getElementById('pt-erase-btn').classList.remove('eraser-on');
       updatePreview();
+      dot.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
       saveState();
     });
     colorWrap.appendChild(dot);
@@ -897,8 +841,7 @@ function applyPenPanelState() {
   const tb = document.getElementById('pen-toolbar');
   const btn = document.getElementById('toggle-pen-btn');
   if (PEN.isPanelOpen) { tb.style.display = 'flex'; btn.classList.add('active'); } 
-  else { tb.style.display = 'none'; btn.classList.remove('active'); closePops(); }
-  layoutDock();
+  else { tb.style.display = 'none'; btn.classList.remove('active'); }
 }
 
 function updatePreview() {
@@ -906,13 +849,12 @@ function updatePreview() {
   const size = PEN.eraser ? Math.min(PEN.size * 3, 30) : PEN.size;
   const col  = PEN.eraser ? '#e05c5c88' : (PEN.drawMode ? PEN.color : '#7a8ba840');
   prev.style.width = Math.max(size, 4) + 'px'; prev.style.height = Math.max(size, 4) + 'px'; prev.style.background = col;
-  document.getElementById('pt-swatch').style.background = PEN.color;
 }
 
 function updateBadge(type) {
   const b = document.getElementById('pt-badge');
   b.className = 'pt-input-badge ' + type;
-  b.textContent = type === 'pen' ? '✒' : type === 'touch' ? '☞' : '⌖';
+  b.textContent = type === 'pen' ? '✒ S Pen' : type === 'touch' ? '☞ finger' : '⌖ mouse';
 }
 
 function parseQuestions(text) {
@@ -1120,10 +1062,7 @@ function makeCard(item, fId, qIdx) {
   });
 
   const expDiv = document.createElement('div'); expDiv.className = 'q-exp' + (answered && !isCorrect ? ' visible' : '');
-  if (item.exp) {
-    const arabic = (item.exp.match(/[\u0600-\u06FF]/g) || []).length > (item.exp.match(/[A-Za-z]/g) || []).length;
-    expDiv.innerHTML = '<strong>Explanation:</strong> ' + (arabic ? '<span class="exp-ar" dir="rtl">' + escHtml(item.exp) + '</span>' : escHtml(item.exp));
-  }
+  if (item.exp) expDiv.innerHTML = '<strong>Explanation:</strong> ' + escHtml(item.exp);
 
   content.appendChild(header);
   if (item.img) { const im = document.createElement('img'); im.className = 'q-img'; im.src = item.img; im.draggable = false; content.appendChild(im); }
@@ -1201,7 +1140,7 @@ function redrawAnnotations(canvas, globalId, W, H) {
 }
 
 function resizeCanvas(card, canvas, globalId) {
-  const dpr = Math.min((window.devicePixelRatio || 1) * currentZoom, 4);
+  const dpr = window.devicePixelRatio || 1;
   const W = card.offsetWidth; const H = card.offsetHeight;
   if (!W || !H) return;
 
@@ -1235,7 +1174,7 @@ function attachDrawingListeners(card, globalId) {
     if (!_W) return;
 
     // getBoundingClientRect مرة واحدة فقط هنا — مش في كل pointermove
-    _rect = visualRect(card);
+    _rect = card.getBoundingClientRect();
     _ctx  = _canvas.getContext('2d');
 
     // ← استخدم العرض البصري (_rect.width) مش DOM width
@@ -1417,7 +1356,7 @@ function doAnswer(globalId, letter, correctLetter) {
       if (ok && l === letter) selectedBtnElement = btn;
     });
 
-    if (ok && selectedBtnElement) selectedBtnElement.classList.add('just-correct');
+    if (ok && selectedBtnElement) fireConfetti(selectedBtnElement.getBoundingClientRect());
     if (!ok) { const exp = card.querySelector('.q-exp'); if (exp) exp.classList.add('visible'); }
     if (!ok && !globalFavourites.has(globalId)) toggleFav(globalId);
 
@@ -1530,7 +1469,7 @@ document.getElementById('reset-btn').addEventListener('click', () => {
 
     card.classList.remove('answered-correct', 'answered-wrong');
     card.querySelectorAll('.choice-btn').forEach(btn => {
-      btn.disabled = false; btn.classList.remove('correct', 'wrong', 'just-correct');
+      btn.disabled = false; btn.classList.remove('correct', 'wrong');
     });
     const exp = card.querySelector('.q-exp');
     if (exp) exp.classList.remove('visible', 'force-visible');
@@ -2012,120 +1951,38 @@ Exp: 85% of couples are expected to achieve pregnancy within 12 months without m
 });
 
 // ════════════════════════════════════════════════════════════════
-//  ZOOM — the card is always laid out at 650px DOM (so drawings stay
-//  aligned); only the visual zoom of the wrapper changes.
+//  ZOOM MAPPING — تكبير/تصغير الكارت تلقائي حسب عرض الشاشة
+//
+//  quiz-body بتفضل بـ max-width: 600px (مش بتتغير).
+//  الـ zoom بيتطبق على الـ wrapper (#quiz-scroll-x) بس:
+//
+//    شاشة ≥ 650px  → wrapper عادي،  quiz-body 650px عادي
+//    A36 portrait  → wrapper.width=650px, zoom=393/650=0.605 → visual 393px
+//
+//  بكده الكارت دايماً بيترسم بـ 650px DOM (ثابت للإحداثيات)،
+//  والـ zoom بيبقى بصري بحت على التليفون من غير ما نلمس إعدادات الكارت.
 // ════════════════════════════════════════════════════════════════
-const BASE_W = 650;
 function applyQuizBodyZoom() {
   const wrapper = document.getElementById('quiz-scroll-x');
-  const vw = document.documentElement.clientWidth || window.innerWidth;
-  const fit = vw / BASE_W;
-  const zoom = vw < BASE_W ? fit : Math.min(UI.scale, fit);
-  wrapper.style.width = vw < BASE_W ? BASE_W + 'px' : '';
-  wrapper.style.zoom  = Math.abs(zoom - 1) < 0.001 ? '' : zoom.toFixed(4);
-  const changed = Math.abs(zoom - currentZoom) > 0.001;
-  currentZoom = zoom;
-  document.getElementById('zoom-label').textContent = Math.round(zoom * 100) + '%';
-  document.getElementById('zoom-in-btn').disabled = UI.scale >= Math.min(1.7, fit);
-  document.getElementById('zoom-out-btn').disabled = zoom <= 1;
-  if (changed) document.querySelectorAll('.card-canvas').forEach(cv => {
-    const card = cv.closest('.q-card');
-    if (card) resizeCanvas(card, cv, card.dataset.gid);
-  });
-  layoutDock();
-}
+  if (!wrapper) return;
 
-// older browsers report un-zoomed rects inside a zoomed wrapper
-function visualRect(el) {
-  const r = el.getBoundingClientRect();
-  if (Math.abs(currentZoom - 1) > 0.02 && Math.abs(r.width - el.offsetWidth) < 1) {
-    return { left: r.left * currentZoom, top: r.top * currentZoom, width: r.width * currentZoom, height: r.height * currentZoom };
+  const TARGET_W = 650; // يطابق max-width: 600px في quiz-body
+  const vw = window.innerWidth;
+
+  if (vw < TARGET_W) {
+    // شاشة ضيقة: نجبر الـ wrapper على 650px DOM ثم نزوم بصرياً
+    // عشان quiz-body ترسم بـ 650px (تحقق في الإحداثيات)
+    const zoom = vw / TARGET_W;
+    wrapper.style.width  = TARGET_W + 'px';
+    wrapper.style.zoom   = zoom.toFixed(4);
+  } else {
+    // شاشة واسعة: الـ wrapper عادي، quiz-body 650px عادي
+    wrapper.style.width = '';
+    wrapper.style.zoom  = '';
   }
-  return r;
 }
 
-// pen tools sit in the side margin; on narrow (portrait) screens they move to the bottom
-function layoutDock() {
-  const tb = document.getElementById('pen-toolbar');
-  const next = document.getElementById('next-btn');
-  const vw = document.documentElement.clientWidth || window.innerWidth;
-  const margin = (vw - 605 * currentZoom) / 2;
-  const bottom = margin < 76 || window.innerHeight < 520;
-  tb.classList.toggle('bottom', bottom);
-  tb.classList.toggle('left', !bottom && UI.penSide === 'left');
-  next.classList.toggle('right', UI.penSide === 'left');
-  const open = bottom && PEN.isPanelOpen;
-  const overlaps = open && (vw - tb.offsetWidth) / 2 < next.offsetWidth + 20;
-  next.style.bottom = (overlaps ? tb.offsetHeight + 16 : 14) + 'px';
-  // room to scroll the last card above the bottom toolbar
-  document.getElementById('quiz-body').style.paddingBottom = open ? (tb.offsetHeight + 80) / currentZoom + 'px' : '';
-}
-
-function setScale(delta) {
-  const from = Math.round(currentZoom * 10) / 10;
-  UI.scale = Math.min(1.7, Math.max(1, Math.round((from + delta) * 10) / 10));
-  const old = currentZoom, y = window.scrollY;
-  applyQuizBodyZoom();
-  window.scrollTo({ top: y * currentZoom / old, behavior: 'instant' });
-  saveState();
-}
-document.getElementById('zoom-in-btn').addEventListener('click', () => setScale(0.1));
-document.getElementById('zoom-out-btn').addEventListener('click', () => setScale(-0.1));
 window.addEventListener('resize', applyQuizBodyZoom, { passive: true });
-
-// ── menu & pen pop-ups ──
-function closePops() { document.querySelectorAll('.pt-pop').forEach(p => p.classList.remove('open')); }
-['color', 'size'].forEach(n => {
-  document.getElementById(`pt-${n}-btn`).addEventListener('click', () => {
-    const pop = document.getElementById(`pop-${n}`), open = !pop.classList.contains('open');
-    closePops(); pop.classList.toggle('open', open);
-  });
-  document.getElementById(`pop-${n}`).addEventListener('click', e => { if (e.target.closest('.pt-color, .pt-size')) closePops(); });
-});
-document.getElementById('pt-side-btn').addEventListener('click', () => {
-  UI.penSide = UI.penSide === 'right' ? 'left' : 'right';
-  closePops(); layoutDock(); saveState();
-});
-document.getElementById('menu-btn').addEventListener('click', () => document.getElementById('menu').classList.toggle('open'));
-document.getElementById('menu').addEventListener('click', () => document.getElementById('menu').classList.remove('open'));
-document.addEventListener('pointerdown', e => {
-  if (!e.target.closest('#menu, #menu-btn')) document.getElementById('menu').classList.remove('open');
-  if (!e.target.closest('#pen-toolbar')) closePops();
-}, true);
-
-// ── focus mode: hide the top bar while reading downwards ──
-let _lastY = window.scrollY;
-window.addEventListener('scroll', () => {
-  const y = window.scrollY, d = y - _lastY;
-  if (Math.abs(d) < 8) return;
-  _lastY = y;
-  const hide = d > 0 && y > 160;
-  document.querySelector('.topbar').classList.toggle('bar-hidden', hide);
-  if (hide) document.getElementById('menu').classList.remove('open');
-}, { passive: true });
-
-// ── next unanswered ──
-function goNextUnanswered() {
-  const ids = currentView === 'fav'
-    ? Array.from(globalFavourites).filter(g => { const [f, i] = g.split('-'); return filesData[f]?.questions[+i]; })
-    : (filesData[currentFileId]?.questions || []).map((_, i) => `${currentFileId}-${i}`);
-  const bar = document.querySelector('.topbar');
-  const line = (bar.classList.contains('bar-hidden') ? 0 : bar.offsetHeight) + 30;
-  // first card that starts below the reading line
-  let from = ids.findIndex(g => { const c = document.getElementById(`card-${g}`); return c && visualRect(c).top > line; });
-  if (from < 0) from = 0;
-  let target = ids.slice(from).find(g => !globalAnswers[g]);
-  if (!target) target = ids.find(g => !globalAnswers[g]);
-  if (!target) { showToast('✅ All questions here are answered', 2500); return; }
-  const need = ids.indexOf(target) + 1 - (renderedCounts[getScrollKey()] || 0);
-  if (need > 0) loadMoreCards(need + CHUNK_SIZE);
-  const card = document.getElementById(`card-${target}`);
-  if (!card) return;
-  const top = visualRect(card).top + window.scrollY;
-  const goingUp = top < window.scrollY;
-  window.scrollTo({ top: top - (goingUp ? bar.offsetHeight + 8 : 16), behavior: 'smooth' });
-}
-document.getElementById('next-btn').addEventListener('click', goNextUnanswered);
 
 function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 

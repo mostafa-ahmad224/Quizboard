@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QuizBoard Pro</title>
+<title>QuizBoard Pro - Snapshot 003</title>
 <style>
   :root {
     --bg:       #0f1623;
@@ -47,20 +47,14 @@
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { color-scheme: dark light; overflow-x: clip; /* يمنع horizontal scroll لما الـ zoom wrapper بيتجاوز الـ viewport */ }
+  html { color-scheme: dark light; }
   html.app-loading body { visibility: hidden; }
-  body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; transition: background .3s, color .3s; font-size: 14px; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; transition: background .3s, color .3s; }
 
   /* ─── UPLOAD ─── */
   #upload-screen {
     display: flex; flex-direction: column; align-items: center;
     justify-content: center; min-height: 100vh; padding: 2rem; gap: 2rem;
-    position: relative;
-  }
-  #sync-btn-home {
-    position: absolute; top: 1.2rem; right: 1.2rem;
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 10px; padding: .5rem .8rem; font-size: 1.1rem;
   }
   .logo { font-family: var(--mono); font-size: 2.2rem; font-weight: bold; color: var(--teal); letter-spacing: -1px; }
   .logo span { color: var(--text); }
@@ -94,36 +88,6 @@
     max-width: 90%; text-align: center;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-  /* ─── SYNC MODAL ─── */
-  .sync-overlay {
-    position: fixed; inset: 0; background: #00000080; z-index: 2000;
-    display: flex; align-items: center; justify-content: center; padding: 1.2rem;
-  }
-  .sync-box {
-    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-    padding: 1.4rem; max-width: 380px; width: 100%; font-family: var(--sans);
-    box-shadow: 0 20px 60px #00000050;
-  }
-  .sync-box h3 { margin: 0 0 .6rem; color: var(--text); font-size: 1.05rem; }
-  .sync-desc { color: var(--muted); font-size: .85rem; line-height: 1.6; margin: 0 0 .9rem; }
-  .sync-status-line { font-size: .85rem; color: var(--text); margin-bottom: .9rem; padding: .5rem .7rem; background: var(--pt-bg); border-radius: 8px; }
-  .sync-code-input {
-    width: 100%; box-sizing: border-box; padding: .65rem .8rem; border-radius: 8px;
-    border: 1px solid var(--border); background: var(--surface); color: var(--text);
-    font-family: var(--mono); font-size: 1rem; letter-spacing: 1px; text-align: center;
-    margin-bottom: .8rem;
-  }
-  .sync-actions { display: flex; gap: .5rem; margin-bottom: .5rem; }
-  .sync-action-btn {
-    flex: 1; padding: .55rem .6rem; border-radius: 8px; border: 1px solid var(--border);
-    background: var(--surface); color: var(--text); font-family: var(--sans); font-size: .82rem;
-    cursor: pointer; transition: border-color .15s, background .15s;
-  }
-  .sync-action-btn.primary { border-color: var(--teal); color: var(--teal); }
-  .sync-action-btn:hover { background: var(--hover-bg); }
-  #sync-btn.sync-paired   { color: var(--yellow); }
-  #sync-btn.sync-live     { color: var(--green); }
 
   /* ─── QUIZ SCREEN ─── */
   #quiz-screen { display: none; }
@@ -234,12 +198,6 @@
   .stats-bar .s-skip { color: var(--yellow); }
 
   /* ─── QUIZ BODY ─── */
-  /* الـ wrapper بيمنع horizontal overflow قبل ما الـ zoom يتطبق —
-     بعدين JS بيحسب الـ zoom الصح لكل شاشة */
-  #quiz-scroll-x {
-    overflow-x: hidden;
-  }
-
   .quiz-body {
     max-width: 650px; margin: 0 auto; padding: 2.5rem 1.4rem 5rem; 
     display: flex; flex-direction: column; gap: 2rem; 
@@ -330,9 +288,9 @@
   .loader.active { display: block; }
 
   @media (max-width: 520px) {
-    /* .quiz-body: عرضها ثابت 390px على كل الأجهزة — مش محتاج override */
-    .q-header   { padding: 1.2rem 0.5rem 1rem; }
-    .q-choices  { padding: 0 0.5rem 1.2rem; }
+    .quiz-body  { padding: 1.5rem .75rem 4rem; }
+    .q-header   { padding: 1.2rem 1rem 1rem; }
+    .q-choices  { padding: 0 1rem 1.2rem; }
     .pen-toolbar { gap: 5px; padding: .4rem .75rem; }
     #pt-colors { max-width: 130px; }
     .pt-color   { width: 19px; height: 19px; }
@@ -340,12 +298,13 @@
   }
 
   /* ─── منطقة الطباعة ─── */
-  /* نفس عرض الكارت الثابت 500px — مطابق لعرض الكارت على كل الأجهزة */
+  /* العرض بيتحدد ديناميكياً من JS (مطابق لعرض الكارت الحقيقي وقت التصدير)
+     مش هاردكود — لأن عرض الكارت بيختلف حسب حجم الشاشة الفعلي */
   #print-zone {
     position: absolute;
     left: -9999px;
     top: 0;
-    width: 650px; /* DOM width ثابت */
+    width: 650px; /* fallback افتراضي فقط، JS بيغيّره فعلياً */
     visibility: hidden;
 
     /* light-mode variables بتورث لكل الكروت المستنسخة جوّاه
@@ -381,7 +340,8 @@
       left: 0 !important;
       display: block !important;
       visibility: visible !important;
-      width: 650px !important;
+      /* مفيش width هنا عمداً — عشان الـ inline width اللي JS حطه يفضل شغال
+         (لو حطينا width !important هنا هيبوّظ على الـ inline style) */
       margin: 0 auto !important;
     }
     /* الأزرار تبقى invisible مش display:none — محافظة على المساحة والمحاذاة */
@@ -398,7 +358,6 @@
 <body>
 
 <div id="upload-screen">
-  <button class="icon-btn" id="sync-btn-home" title="Sync between devices">🔄 مزامنة</button>
   <div class="logo">Quiz<span>Board</span> Pro</div>
   <p class="tagline">Upload multiple <code>.txt</code> files and start practising.</p>
   <div class="drop-zone" id="drop-zone">
@@ -421,7 +380,6 @@
       <button class="icon-btn" id="add-file-btn"    title="Add more files">➕</button>
       <button class="icon-btn" id="delete-file-btn" title="Delete current file" style="color:#e05c5c">🗑</button>
       <input type="file" id="add-file-input" accept=".txt" multiple style="display:none">
-      <button class="icon-btn" id="sync-btn" title="Sync between devices">🔄</button>
       <button class="icon-btn" id="theme-btn" title="Toggle Light/Dark Mode" style="margin-left:auto">☀️</button>
     </div>
     
@@ -468,36 +426,12 @@
     </div>
   </div>
 
-  <div id="quiz-scroll-x">
-    <div class="quiz-body" id="quiz-body">
-      <div id="fav-empty-msg"><span>★</span>No favourites yet.<br>Tap ★ on any card or answer incorrectly to save it here.</div>
-    </div>
-    
-    <div id="infinite-loader" class="loader">Loading more questions...</div>
-    <div id="scroll-sentinel" style="height: 10px; width: 100%;"></div>
+  <div class="quiz-body" id="quiz-body">
+    <div id="fav-empty-msg"><span>★</span>No favourites yet.<br>Tap ★ on any card or answer incorrectly to save it here.</div>
   </div>
-
-<div id="sync-modal-overlay" class="sync-overlay" style="display:none;">
-  <div class="sync-box">
-    <h3>🔄 مزامنة بين الأجهزة</h3>
-    <p class="sync-desc">
-      محتاج GitHub Token + Gist ID مرة واحدة على الجهازين. مش محتاج أي سيرفر.
-    </p>
-    <div class="sync-status-line" id="sync-status-line">⚪ مش متصل</div>
-    <input type="password" id="sync-token-input" class="sync-code-input" placeholder="GitHub Token  (ghp_...)" autocomplete="off" autocapitalize="off" style="font-size:.82rem;direction:ltr;text-align:left;">
-    <input type="text" id="sync-gist-input" class="sync-code-input" placeholder="Gist ID  (مثال: a1b2c3d4e5...)" autocomplete="off" autocapitalize="off" style="font-size:.82rem;direction:ltr;text-align:left;">
-    <div class="sync-actions">
-      <button class="sync-action-btn primary" id="sync-create-gist-btn">إنشاء Gist تلقائي</button>
-      <button class="sync-action-btn primary" id="sync-connect-btn">اتصال</button>
-    </div>
-    <div class="sync-actions">
-      <button class="sync-action-btn" id="sync-disconnect-btn">قطع الاتصال</button>
-      <button class="sync-action-btn" id="sync-close-btn">إغلاق</button>
-    </div>
-    <p class="sync-desc" style="margin-top:.7rem;font-size:.75rem;">
-      <a href="https://github.com/settings/tokens/new?scopes=gist&description=QuizBoard+Sync" target="_blank" style="color:var(--teal);">اعمل Token من هنا</a> — اختار Gist scope بس ✓
-    </p>
-  </div>
+  
+  <div id="infinite-loader" class="loader">Loading more questions...</div>
+  <div id="scroll-sentinel" style="height: 10px; width: 100%;"></div>
 </div>
 
 <div id="toast" class="toast"></div>
@@ -555,15 +489,6 @@ let globalAnnotations = {};
 let globalFavourites = new Set(); 
 let scrollPositions = {}; 
 let fileCounter = 0;
-
-// ── إضافات للمزامنة المقاومة للتعارض (LWW + Tombstones) ──
-let answerTimestamps = {};      // { [globalId]: ts } — آخر وقت اتسجلت فيه إجابة (للحسم عند التعارض)
-let favTimestamps = {};         // { [globalId]: ts } — آخر وقت اتغيّرت فيه حالة المفضلة (إضافة أو إزالة)
-let annotationTombstones = {};  // { [globalId]: ts } — آخر وقت اتمسحت فيه كل رسومات السؤال ده
-let fileTombstones = {};        // { [fileId]: true } — ملفات اتمسحت نهائي، ميرجعوش تاني من جهاز تاني
-let maxSeenTs = Date.now();     // "ساعة منطقية" — أعلى وقت شفناه (محلي أو من جهاز تاني)، بتضمن
-                                 // إن أي حدث جديد محلي يترتب بعد أي حاجة استقبلناها، حتى لو ساعة
-                                 // الجهاز نفسه متأخرة عن الجهاز التاني
 let currentView = 'all'; 
 
 let renderedCounts = {}; 
@@ -670,12 +595,10 @@ function saveState() {
     isLightMode: document.documentElement.classList.contains('light-mode'),
     smartCircle: PEN.smartCircle, penPanelOpen: PEN.isPanelOpen,
     penColor: PEN.color, penSize: PEN.size, penEraser: PEN.eraser, penDrawMode: PEN.drawMode,
-    forceRedOnWrong: PEN.forceRedOnWrong,
-    answerTimestamps, favTimestamps, annotationTombstones, fileTombstones, maxSeenTs
+    forceRedOnWrong: PEN.forceRedOnWrong
   };
   document.getElementById('clear-all-data').style.display = fileOrder.length ? 'block' : 'none';
   idbSet(STORAGE_KEY, state).catch(e => console.warn('IndexedDB error:', e));
-  scheduleSyncBroadcast(); // ابعت آخر تحديث للجهاز التاني لو متصلين
 }
 
 async function loadState() {
@@ -691,12 +614,6 @@ async function loadState() {
     globalAnnotations = state.globalAnnotations || {};
     Object.keys(globalAnnotations).forEach(k => { if (!Array.isArray(globalAnnotations[k])) delete globalAnnotations[k]; });
     globalFavourites = new Set(state.globalFavourites || []);
-
-    answerTimestamps     = state.answerTimestamps || {};
-    favTimestamps        = state.favTimestamps || {};
-    annotationTombstones = state.annotationTombstones || {};
-    fileTombstones       = state.fileTombstones || {};
-    maxSeenTs             = state.maxSeenTs || Date.now();
 
     if (state.smartCircle !== undefined) PEN.smartCircle = state.smartCircle;
     if (state.penPanelOpen !== undefined) PEN.isPanelOpen = state.penPanelOpen;
@@ -750,10 +667,6 @@ document.getElementById('home-logo').addEventListener('click', () => {
 
 document.getElementById('clear-all-data').addEventListener('click', async () => {
   if (confirm("Are you sure you want to delete all uploaded files, drawings, and answers?")) {
-    // افصل المزامنة الأول — وإلا البيانات هترجع فوراً من الجهاز التاني
-    if (typeof stopSync === 'function') stopSync();
-    await idbDel(SYNC_CODE_KEY).catch(() => {});
-    await idbDel(SYNC_API_KEY).catch(() => {});
     await idbDel(STORAGE_KEY); location.reload();
   }
 });
@@ -825,7 +738,6 @@ function buildPenToolbar() {
     document.querySelectorAll('.q-card').forEach(card => {
       const gId = card.dataset.gid;
       delete globalAnnotations[gId];
-      annotationTombstones[gId] = nextStrokeTs();
       const cv = document.getElementById(`cv-${gId}`);
       if (cv) {
           const ctx = cv.getContext('2d');
@@ -1138,7 +1050,7 @@ function resizeCanvas(card, canvas, globalId) {
 
 function attachDrawingListeners(card, globalId) {
   // ── كاش محلي لكل card — بيتملى في pointerdown وبيتفضى في endDraw ──
-  let _canvas = null, _ctx = null, _rect = null, _W = 0, _toCanvas = 1;
+  let _canvas = null, _ctx = null, _rect = null, _W = 0;
   let _rafId   = null;
   let _pendingSegs = []; // queue للـ segments اللي هترسم في RAF
 
@@ -1160,15 +1072,6 @@ function attachDrawingListeners(card, globalId) {
     _rect = card.getBoundingClientRect();
     _ctx  = _canvas.getContext('2d');
 
-    // ← استخدم العرض البصري (_rect.width) مش DOM width
-    // عشان لو الكارت متزوم، الإحداثيات تتخزن كنسبة من العرض البصري الفعلي
-    _W = _rect.width || card.offsetWidth;
-
-    // ← نسبة التحويل من viewport pixels → canvas DOM pixels
-    // الـ canvas بيرسم في DOM space (0-650px) لكن الـ pointer events في viewport space (0-393px على التليفون)
-    // لو مفيش zoom: _toCanvas = 1. لو zoom 0.605: _toCanvas = 650/393 = 1.654
-    _toCanvas = (_canvas._logW || card.offsetWidth) / _W;
-
     e.preventDefault();
     card.setPointerCapture(e.pointerId);
 
@@ -1189,7 +1092,7 @@ function attachDrawingListeners(card, globalId) {
     }
 
     currentStrokePoints = [{ x: e.clientX, y: e.clientY }];
-    currentStroke = { id: genSyncId(), ts: nextStrokeTs(), color: strokeColor, size: PEN.size, eraser: PEN.eraser, points: [{ x: lastX / _W, y: lastY / _W }] };
+    currentStroke = { color: strokeColor, size: PEN.size, eraser: PEN.eraser, points: [{ x: lastX / _W, y: lastY / _W }] };
 
     // جهّز إعدادات الـ context مرة واحدة في البداية
     _ctx.lineJoin = 'round';
@@ -1231,10 +1134,8 @@ function attachDrawingListeners(card, globalId) {
         currentStroke.points.push({ x: x / _W, y: y / _W });
       }
 
-      // اضغط segment في الـ queue — مقلوب للـ DOM canvas space
-      // (viewport coords × _toCanvas = canvas DOM coords)
-      _pendingSegs.push({ fx: lastX * _toCanvas, fy: lastY * _toCanvas,
-                          tx: x   * _toCanvas, ty: y   * _toCanvas });
+      // اضغط segment في الـ queue
+      _pendingSegs.push({ fx: lastX, fy: lastY, tx: x, ty: y });
       lastX = x;
       lastY = y;
     }
@@ -1271,7 +1172,7 @@ function attachDrawingListeners(card, globalId) {
     if (_ctx) _ctx.globalCompositeOperation = 'source-over';
 
     // حرر الكاش
-    _canvas = null; _ctx = null; _rect = null; _W = 0; _toCanvas = 1; _pendingSegs = [];
+    _canvas = null; _ctx = null; _rect = null; _W = 0; _pendingSegs = [];
 
     if (!PEN.isPanelOpen) { currentStroke = null; return; }
 
@@ -1315,7 +1216,6 @@ function attachDrawingListeners(card, globalId) {
 function doAnswer(globalId, letter, correctLetter) {
   if (globalAnswers[globalId]) return;
   globalAnswers[globalId] = letter;
-  answerTimestamps[globalId] = nextStrokeTs();
   
   const ok = letter === correctLetter;
   const card = document.getElementById(`card-${globalId}`);
@@ -1346,7 +1246,6 @@ function doAnswer(globalId, letter, correctLetter) {
 }
 
 function toggleFav(globalId) {
-  favTimestamps[globalId] = nextStrokeTs();
   if (globalFavourites.has(globalId)) { globalFavourites.delete(globalId); } 
   else { globalFavourites.add(globalId); }
   
@@ -1475,7 +1374,7 @@ document.getElementById('export-pdf-btn').addEventListener('click', () => {
   // ومش بيطابق شاشات أصغر (تابلت بورتريه مثلاً)، فكان بيسبب إزاحة في الرسم
   // كل ما الـ annotation تكون بعيدة عن أعلى الكارت زي حالة الـ explanation.
   const liveCard = document.querySelector('#quiz-body .q-card');
-  const liveW = liveCard ? liveCard.offsetWidth : 650; // DOM width — لا يتأثر بزوم الـ wrapper
+  const liveW = liveCard ? liveCard.offsetWidth : 650;
   printZone.style.width = liveW + 'px';
 
   document.body.appendChild(printZone);
@@ -1624,8 +1523,6 @@ function deleteCurrentFile() {
 
   if (!confirm(`Delete "${fname}"?\nAll answers and drawings for this file will be removed.`)) return;
 
-  fileTombstones[fId] = true; // علامة دائمة: الملف ده محذوف، ميترجعش لو جه من جهاز تاني
-
   // ── أزيل من fileOrder ─────────────────────
   fileOrder = fileOrder.filter(id => id !== fId);
   delete filesData[fId];
@@ -1674,7 +1571,7 @@ function processFiles(filesList) {
     r.onload = e => {
       const parsed = parseQuestions(e.target.result);
       if (parsed.length) {
-        const fId = 'f' + genSyncId(); // ID فريد عالمياً — مش عداد محلي بيتصادم بين الأجهزة
+        fileCounter++; const fId = 'f' + fileCounter;
         filesData[fId] = { name: f.name, questions: parsed };
         fileOrder.push(fId); addedAny = true; lastNewFid = fId;
         const opt = document.createElement('option');
@@ -1731,7 +1628,7 @@ b. 70%
 c. 85%*
 d. 95%
 Exp: 85% of couples are expected to achieve pregnancy within 12 months without medical assistance.`;
-  const fId = 'f' + genSyncId();
+  fileCounter++; const fId = 'f' + fileCounter;
   filesData[fId] = { name: 'Demo Questions.txt', questions: parseQuestions(demoText) };
   fileOrder.push(fId);
   const opt = document.createElement('option'); opt.value = fId; opt.textContent = 'Demo Questions.txt';
@@ -1750,425 +1647,17 @@ Exp: 85% of couples are expected to achieve pregnancy within 12 months without m
   switchFile(fId); saveState(); 
 });
 
-// ════════════════════════════════════════════════════════════════
-//  ZOOM MAPPING — تكبير/تصغير الكارت تلقائي حسب عرض الشاشة
-//
-//  quiz-body بتفضل بـ max-width: 600px (مش بتتغير).
-//  الـ zoom بيتطبق على الـ wrapper (#quiz-scroll-x) بس:
-//
-//    شاشة ≥ 650px  → wrapper عادي،  quiz-body 650px عادي
-//    A36 portrait  → wrapper.width=650px, zoom=393/650=0.605 → visual 393px
-//
-//  بكده الكارت دايماً بيترسم بـ 650px DOM (ثابت للإحداثيات)،
-//  والـ zoom بيبقى بصري بحت على التليفون من غير ما نلمس إعدادات الكارت.
-// ════════════════════════════════════════════════════════════════
-function applyQuizBodyZoom() {
-  const wrapper = document.getElementById('quiz-scroll-x');
-  if (!wrapper) return;
-
-  const TARGET_W = 650; // يطابق max-width: 600px في quiz-body
-  const vw = window.innerWidth;
-
-  if (vw < TARGET_W) {
-    // شاشة ضيقة: نجبر الـ wrapper على 650px DOM ثم نزوم بصرياً
-    // عشان quiz-body ترسم بـ 650px (تحقق في الإحداثيات)
-    const zoom = vw / TARGET_W;
-    wrapper.style.width  = TARGET_W + 'px';
-    wrapper.style.zoom   = zoom.toFixed(4);
-  } else {
-    // شاشة واسعة: الـ wrapper عادي، quiz-body 650px عادي
-    wrapper.style.width = '';
-    wrapper.style.zoom  = '';
-  }
-}
-
-window.addEventListener('resize', applyQuizBodyZoom, { passive: true });
-
 function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-
-// ════════════════════════════════════════════════════════════════
-//  SYNC — مزامنة بين الأجهزة عن طريق GitHub Gist API
-//  مش محتاج سيرفر ولا deploy — بس GitHub Token + Gist ID
-//  تحطهم في الجهازين وخلاص.
-//
-//  مميزات الحل:
-//  - الجهازين مش لازم يكونوا فاتحين سوا في نفس الوقت
-//  - مفيش تعقيد في الاتصال
-// ════════════════════════════════════════════════════════════════
-
-const SYNC_CODE_KEY  = 'QuizBoardApp_SyncCode';   // gist ID
-const SYNC_API_KEY   = 'QuizBoardApp_SyncApiBase'; // GitHub token
-const GIST_FILENAME  = 'quizboard_sync.json';
-const SYNC_POLL_MS   = 15000;
-
-let syncToken = null;   // GitHub PAT
-let syncGistId = null;  // Gist ID
-let syncCode = null;    // alias → syncGistId (بيستخدمه الكود القديم المشترك)
-let syncPollTimer = null;
-let syncInFlight = false;
-let _syncBroadcastTimer = null;
-
-function genSyncId() {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-}
-
-// ── ساعة منطقية هجينة (Hybrid Logical Clock) ──────────────────────
-// بدل ما نعتمد على Date.now() الخام لترتيب الأحداث (لو ساعة جهاز
-// متأخرة عن التاني، أحداث جديدة ممكن تتسجل بـ ts أصغر من أحداث قديمة
-// استقبلناها من الجهاز التاني، فيتقلب الترتيب). nextStrokeTs() دايماً
-// بترجع رقم أكبر من أي ts شفناه قبل كده (محلي أو وارد من المزامنة)،
-// فأي حدث جديد بعد ما نستقبل تحديث من الجهاز التاني هيترتب صح بعده.
-function nextStrokeTs() {
-  const phys = Date.now();
-  maxSeenTs = Math.max(maxSeenTs, phys) + 1;
-  return maxSeenTs;
-}
-function observeRemoteTs(ts) {
-  if (typeof ts === 'number' && ts > maxSeenTs) maxSeenTs = ts;
-}
-
-// كود قصير وسهل تكتبه على الجهاز التاني (8 حروف/أرقام، من غير حروف ملخبطة زي 0/O)
-function genSyncCode() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let code = '';
-  for (let i = 0; i < 8; i++) code += chars[Math.floor(Math.random() * chars.length)];
-  return code;
-}
-
-function buildSyncPayload() {
-  // المفضلة بتتبعت كسجل لكل عنصر (حالته + آخر وقت اتغيّر فيه) مش مجرد
-  // قائمة، عشان نقدر نفرّق بين "لسه ما اتلمستش" و"اتشالت من المفضلة فعلاً"
-  const favIds = new Set([...Object.keys(favTimestamps), ...globalFavourites]);
-  const favState = {};
-  favIds.forEach(id => { favState[id] = { fav: globalFavourites.has(id), ts: favTimestamps[id] || 0 }; });
-
-  return {
-    filesData, fileOrder, fileCounter, fileTombstones,
-    globalAnswers, answerTimestamps,
-    globalAnnotations, annotationTombstones,
-    favState
-  };
-}
-
-// دمج بيانات جاية من الجهاز التاني — بيحترم الحذف (tombstones) ويحسم
-// التعارضات بالـ "آخر تعديل بيكسب" (LWW) بدل ما يكون مجرد اتحاد أعمى
-function mergeSyncPayload(remote) {
-  if (!remote || typeof remote !== 'object') return false;
-  let changed = false;
-
-  // ── 0) الملفات المحذوفة نهائياً (blacklist دائم) — أول حاجة بنطبقها ──
-  Object.keys(remote.fileTombstones || {}).forEach(fid => {
-    if (!fileTombstones[fid]) {
-      fileTombstones[fid] = true;
-      changed = true;
-      if (filesData[fid]) delete filesData[fid];
-      if (fileOrder.includes(fid)) fileOrder = fileOrder.filter(id => id !== fid);
-    }
-  });
-
-  // ── 1) الملفات: اتحاد، إلا اللي في الـ blacklist ──
-  Object.keys(remote.filesData || {}).forEach(fid => {
-    if (fileTombstones[fid]) return; // اتمسح قبل كده على أي جهاز، متضافش تاني
-    if (!filesData[fid]) { filesData[fid] = remote.filesData[fid]; changed = true; }
-  });
-  (remote.fileOrder || []).forEach(fid => {
-    if (fileTombstones[fid]) return;
-    if (!fileOrder.includes(fid)) { fileOrder.push(fid); changed = true; }
-  });
-  if ((remote.fileCounter || 0) > fileCounter) fileCounter = remote.fileCounter;
-
-  // ── 2) الإجابات: Last-Writer-Wins بالـ timestamp عند التعارض ──
-  Object.keys(remote.globalAnswers || {}).forEach(k => {
-    if (fileTombstones[k.split('-')[0]]) return;
-    const remoteTs = (remote.answerTimestamps && remote.answerTimestamps[k]) || 0;
-    observeRemoteTs(remoteTs);
-    const localTs = answerTimestamps[k] || 0;
-    if (globalAnswers[k] === undefined) {
-      globalAnswers[k] = remote.globalAnswers[k];
-      answerTimestamps[k] = remoteTs;
-      changed = true;
-    } else if (globalAnswers[k] !== remote.globalAnswers[k] && remoteTs > localTs) {
-      // الاتنين جاوبوا إجابات مختلفة على نفس السؤال قبل أول مزامنة —
-      // اللي اتسجل بعد كده (بالساعة المنطقية) هو اللي بيكسب
-      globalAnswers[k] = remote.globalAnswers[k];
-      answerTimestamps[k] = remoteTs;
-      changed = true;
-    }
-  });
-
-  // ── 3) المفضلة: LWW على مستوى كل عنصر (بيحترم الإزالة مش بس الإضافة) ──
-  Object.entries(remote.favState || {}).forEach(([id, rec]) => {
-    if (!rec) return;
-    if (fileTombstones[id.split('-')[0]]) return;
-    observeRemoteTs(rec.ts || 0);
-    const localTs = favTimestamps[id] || 0;
-    if ((rec.ts || 0) > localTs) {
-      const wasFav = globalFavourites.has(id);
-      if (rec.fav) globalFavourites.add(id); else globalFavourites.delete(id);
-      favTimestamps[id] = rec.ts;
-      if (wasFav !== rec.fav) changed = true;
-    }
-  });
-
-  // ── 4) tombstones الرسومات: لو جهاز عمل "مسح كل الرسومات" على سؤال،
-  //      امسح أي خط محلي أقدم من وقت المسح ده ──
-  Object.keys(remote.annotationTombstones || {}).forEach(gid => {
-    const remoteTs = remote.annotationTombstones[gid];
-    observeRemoteTs(remoteTs);
-    const localTs = annotationTombstones[gid] || 0;
-    if (remoteTs > localTs) {
-      annotationTombstones[gid] = remoteTs;
-      if (Array.isArray(globalAnnotations[gid])) {
-        const before = globalAnnotations[gid].length;
-        globalAnnotations[gid] = globalAnnotations[gid].filter(s => (s.ts || 0) > remoteTs);
-        if (!globalAnnotations[gid].length) delete globalAnnotations[gid];
-        if (before !== (globalAnnotations[gid] ? globalAnnotations[gid].length : 0)) changed = true;
-      }
-      changed = true;
-    }
-  });
-
-  // ── 5) الرسومات: دمج كل خط بمعرف فريد، إلا لو اتمسح بعد ما اترسم
-  //      (يعني الـ ts بتاعه أقدم من آخر "مسح كل شيء" مسجل للسؤال ده) ──
-  Object.keys(remote.globalAnnotations || {}).forEach(gid => {
-    if (fileTombstones[gid.split('-')[0]]) return;
-    const remoteStrokes = remote.globalAnnotations[gid];
-    if (!Array.isArray(remoteStrokes)) return;
-    const tombstoneTs = annotationTombstones[gid] || 0;
-    if (!Array.isArray(globalAnnotations[gid])) globalAnnotations[gid] = [];
-    const localIds = new Set(globalAnnotations[gid].map(s => s && s.id).filter(Boolean));
-    remoteStrokes.forEach(s => {
-      if (!s || !s.id) return;
-      observeRemoteTs(s.ts || 0);
-      if ((s.ts || 0) <= tombstoneTs) return; // اتمسح بعد ما اترسم — تجاهل
-      if (!localIds.has(s.id)) {
-        globalAnnotations[gid].push(s);
-        localIds.add(s.id);
-        changed = true;
-      }
-    });
-    if (Array.isArray(globalAnnotations[gid])) {
-      globalAnnotations[gid].sort((a, b) => (a.ts || 0) - (b.ts || 0));
-      if (!globalAnnotations[gid].length) delete globalAnnotations[gid];
-    }
-  });
-
-  return changed;
-}
-
-function applyMergedStateToUI() {
-  // لو الملف اللي كنا واقفين عليه اتمسح من جهاز تاني، انتقل لملف تاني أو ارجع للهوم
-  if (currentFileId && !filesData[currentFileId]) {
-    currentFileId = fileOrder.length ? fileOrder[0] : null;
-  }
-
-  // أول مرة بييجي فيها ملفات من الجهاز التاني ولسه مفيش ملف شغال محلياً
-  if (!currentFileId && fileOrder.length) {
-    currentFileId = fileOrder[0];
-  }
-
-  if (fileOrder.length) {
-    document.getElementById('upload-screen').style.display = 'none';
-    document.getElementById('quiz-screen').style.display = 'block';
-
-    const select = document.getElementById('file-select');
-    const existing = new Set([...select.options].map(o => o.value));
-
-    // أضف أي ملف جديد لسه مش في القائمة
-    fileOrder.forEach(fId => {
-      if (!existing.has(fId) && filesData[fId]) {
-        const opt = document.createElement('option');
-        opt.value = fId; opt.textContent = filesData[fId].name;
-        select.appendChild(opt);
-      }
-    });
-    // شيل أي option لملف اتمسح من جهاز تاني (ده اللي كان السبب في ظهور
-    // ملف فاضي في القائمة بعد الحذف من جهاز تاني)
-    [...select.options].forEach(opt => {
-      if (!fileOrder.includes(opt.value)) opt.remove();
-    });
-
-    select.value = currentFileId;
-  } else {
-    // مفيش ملفات خالص (كلها اتمسحت) — ارجع لشاشة الرفع
-    document.getElementById('quiz-screen').style.display = 'none';
-    document.getElementById('upload-screen').style.display = 'flex';
-  }
-  initView(currentView === 'all' ? currentFileId : 'fav');
-  saveState();
-}
-
-function updateSyncIndicator(status) {
-  const btns = [document.getElementById('sync-btn'), document.getElementById('sync-btn-home')].filter(Boolean);
-  btns.forEach(btn => {
-    btn.classList.remove('sync-paired', 'sync-live');
-    if (status === 'live')       { btn.classList.add('sync-live');   btn.title = 'متصل ومتزامن'; }
-    if (status === 'connecting') { btn.classList.add('sync-paired'); btn.title = 'بيحاول يتصل بالسيرفر'; }
-    if (status === 'off')        { btn.title = 'مزامنة بين الأجهزة'; }
-  });
-
-  const line = document.getElementById('sync-status-line');
-  if (!line) return;
-  if (status === 'live')          line.textContent = '🟢 متصل ومتزامن مع السيرفر';
-  else if (status === 'connecting') line.textContent = '🟡 بيحاول يتصل...';
-  else if (status === 'off')        line.textContent = '⚪ مش متصل';
-  else if (status === 'error')      line.textContent = '🔴 فيه مشكلة في الاتصال بالسيرفر — تأكد من الرابط والنت';
-}
-
-// بتتنادى من saveState() — تبعت آخر نسخة من البيانات للسيرفر (debounced)
-function scheduleSyncBroadcast() {
-  if (!syncToken || !syncGistId) return;
-  clearTimeout(_syncBroadcastTimer);
-  _syncBroadcastTimer = setTimeout(() => { syncPushPull(); }, 1500);
-}
-
-function stopSync() {
-  if (syncPollTimer) clearInterval(syncPollTimer);
-  syncPollTimer = null;
-  syncToken = null; syncGistId = null; syncCode = null;
-  updateSyncIndicator('off');
-}
-
-function gistHeaders() {
-  return {
-    'Authorization': `Bearer ${syncToken}`,
-    'Accept': 'application/vnd.github+json',
-    'Content-Type': 'application/json',
-    'X-GitHub-Api-Version': '2022-11-28',
-  };
-}
-
-async function syncPushPull() {
-  if (!syncToken || !syncGistId || syncInFlight) return;
-  syncInFlight = true;
-  try {
-    const getRes = await fetch(`https://api.github.com/gists/${syncGistId}`, { headers: gistHeaders() });
-    if (!getRes.ok) throw new Error('GET gist failed: ' + getRes.status);
-    const gist = await getRes.json();
-    const raw = gist.files?.[GIST_FILENAME]?.content || '{}';
-    const remote = JSON.parse(raw);
-
-    const filesBefore = fileOrder.length;
-    const changed = mergeSyncPayload(remote);
-    if (changed) {
-      const newFiles = fileOrder.length - filesBefore;
-      applyMergedStateToUI();
-      if (newFiles > 0) showToast(`📥 وصل ${newFiles} ملف من الجهاز التاني`);
-      else showToast('🔄 اتحدثت بيانات من الجهاز التاني');
-    }
-
-    const putRes = await fetch(`https://api.github.com/gists/${syncGistId}`, {
-      method: 'PATCH',
-      headers: gistHeaders(),
-      body: JSON.stringify({ files: { [GIST_FILENAME]: { content: JSON.stringify(buildSyncPayload()) } } }),
-    });
-    if (!putRes.ok) throw new Error('PATCH gist failed: ' + putRes.status);
-    updateSyncIndicator('live');
-  } catch (e) {
-    console.warn('sync error', e);
-    updateSyncIndicator('error');
-  } finally {
-    syncInFlight = false;
-  }
-}
-
-async function createGist(token) {
-  const res = await fetch('https://api.github.com/gists', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${token}`,
-      'Accept': 'application/vnd.github+json',
-      'Content-Type': 'application/json',
-      'X-GitHub-Api-Version': '2022-11-28',
-    },
-    body: JSON.stringify({
-      description: 'QuizBoard Sync Data',
-      public: false,
-      files: { [GIST_FILENAME]: { content: '{}' } }
-    }),
-  });
-  if (!res.ok) throw new Error('Create gist failed: ' + res.status);
-  const data = await res.json();
-  return data.id;
-}
-
-function startSync(token, gistId) {
-  if (!token || !gistId) return;
-  stopSync();
-  syncToken = token.trim();
-  syncGistId = gistId.trim();
-  syncCode = syncGistId;
-  idbSet(SYNC_API_KEY, syncToken).catch(() => {});
-  idbSet(SYNC_CODE_KEY, syncGistId).catch(() => {});
-  updateSyncIndicator('connecting');
-  syncPushPull();
-  syncPollTimer = setInterval(syncPushPull, SYNC_POLL_MS);
-}
-
-function openSyncModal() {
-  document.getElementById('sync-token-input').value = syncToken || '';
-  document.getElementById('sync-gist-input').value = syncGistId || '';
-  updateSyncIndicator(syncToken && syncGistId ? 'connecting' : 'off');
-  document.getElementById('sync-modal-overlay').style.display = 'flex';
-}
-function closeSyncModal() {
-  document.getElementById('sync-modal-overlay').style.display = 'none';
-}
-
-document.getElementById('sync-btn').addEventListener('click', openSyncModal);
-document.getElementById('sync-btn-home').addEventListener('click', openSyncModal);
-document.getElementById('sync-close-btn').addEventListener('click', closeSyncModal);
-document.getElementById('sync-modal-overlay').addEventListener('click', e => {
-  if (e.target.id === 'sync-modal-overlay') closeSyncModal();
-});
-document.getElementById('sync-create-gist-btn').addEventListener('click', async () => {
-  const token = document.getElementById('sync-token-input').value.trim();
-  if (!token) { showToast('⚠️ حط الـ GitHub Token الأول'); return; }
-  showToast('⏳ بيعمل Gist جديد...');
-  try {
-    const gistId = await createGist(token);
-    document.getElementById('sync-gist-input').value = gistId;
-    startSync(token, gistId);
-    showToast('✅ تم إنشاء الـ Gist — انسخ الـ ID للجهاز التاني');
-  } catch (e) {
-    showToast('❌ فشل إنشاء الـ Gist — تأكد من الـ Token وصلاحية gist');
-    console.error(e);
-  }
-});
-document.getElementById('sync-connect-btn').addEventListener('click', () => {
-  const token = document.getElementById('sync-token-input').value.trim();
-  const gistId = document.getElementById('sync-gist-input').value.trim();
-  if (!token) { showToast('⚠️ حط الـ GitHub Token'); return; }
-  if (!gistId) { showToast('⚠️ حط الـ Gist ID'); return; }
-  startSync(token, gistId);
-  showToast('⏳ بنتصل بالـ Gist...');
-  closeSyncModal();
-});
-document.getElementById('sync-disconnect-btn').addEventListener('click', () => {
-  stopSync();
-  idbDel(SYNC_CODE_KEY).catch(() => {});
-  idbDel(SYNC_API_KEY).catch(() => {});
-  document.getElementById('sync-token-input').value = '';
-  document.getElementById('sync-gist-input').value = '';
-  showToast('🔌 اتقطع الاتصال');
-});
 
 (async () => {
   try {
     await loadState();
     buildPenToolbar();
     applyPenPanelState();
-    applyQuizBodyZoom();
-    const [savedToken, savedGistId] = await Promise.all([
-      idbGet(SYNC_API_KEY).catch(() => null),
-      idbGet(SYNC_CODE_KEY).catch(() => null),
-    ]);
-    if (savedToken && savedGistId) startSync(savedToken, savedGistId);
   } finally {
     document.documentElement.classList.remove('app-loading');
   }
 })();
-
 </script>
 </body>
 </html>

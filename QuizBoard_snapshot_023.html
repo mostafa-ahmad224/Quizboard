@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QuizBoard Pro v7</title>
+<title>QuizBoard Pro - Snapshot 023</title>
 <style>
   :root {
     --bg:       #161a20;
@@ -315,9 +315,7 @@
   .loader.active { display: block; }
 
   @media (max-width: 520px) {
-    /* .quiz-body: عرضها ثابت 390px على كل الأجهزة — مش محتاج override */
-    .q-header   { padding: 1.2rem 0.5rem 1rem; }
-    .q-choices  { padding: 0 0.5rem 1.2rem; }
+    /* مقاسات الكارت لازم تفضل ثابتة على كل الأجهزة، وإلا الرسم يترحل — متغيرش padding هنا */
     .topbar-row1 .logo { font-size: 1rem; }
   }
 
@@ -363,7 +361,7 @@
       left: 0 !important;
       display: block !important;
       visibility: visible !important;
-      width: 650px !important;
+      /* العرض بييجي من JS (نفس عرض الكارت اللي اترسم عليه) — متحطش width هنا */
       margin: 0 auto !important;
     }
     /* الأزرار تبقى invisible مش display:none — محافظة على المساحة والمحاذاة */
@@ -502,6 +500,23 @@
   .pencil { width: 24px; height: 24px; overflow: visible; }
   #tap-lamp { fill: var(--muted); opacity: .4; }
   #tap-lamp.on { fill: var(--green); opacity: 1; filter: drop-shadow(0 0 1px var(--green)); }
+  body.quick-solve #next-btn { display: none; }
+
+  /* ═══ v7.6 — الحدود بتترسم كـ outline عشان متاخدش مساحة ═══
+     المتصفح بيقرب سمك الـ border حسب الزوم، فالكارت كان بيطول على التليفون والرسم يترحل */
+  .q-card { border: 0; padding: .77px; outline: 1px solid var(--border); outline-offset: -1px; }
+  .q-card.answered-correct { outline-color: var(--green); }
+  .q-card.answered-wrong   { outline-color: var(--red); }
+  .choice-btn { border: 0; padding: calc(.7rem + .77px) calc(1rem + .77px); outline: 1px solid var(--border); outline-offset: -1px; }
+  .choice-btn:hover:not(:disabled) { outline-color: var(--hover-border); }
+  .choice-btn.correct { outline-color: var(--green); }
+  .choice-btn.wrong   { outline-color: var(--red); }
+  .choice-btn:focus-visible { outline-width: 2px; outline-color: var(--teal); }
+  .q-exp { border-top: 0; padding-top: calc(.85rem + .77px); box-shadow: inset 0 1px 0 var(--teal-mid); }
+  .reset-opt { display: flex; align-items: center; gap: .7rem; min-height: 44px; color: var(--text); font-size: .95rem; cursor: pointer; }
+  .reset-opt input { width: 20px; height: 20px; accent-color: var(--teal); }
+  .reset-opt:has(input:disabled) { opacity: .45; cursor: default; }
+  #reset-ok-btn:disabled { opacity: .45; cursor: default; }
 </style>
 </head>
 <body>
@@ -539,6 +554,7 @@
       <button class="icon-btn" id="menu-btn" title="More">⋯</button>
     </div>
     <div class="menu" id="menu">
+      <button id="quick-btn" role="switch" aria-checked="false"></button>
       <button id="data-btn">💾 Export / Import</button>
       <button id="reset-btn">↺ Reset File</button>
       <button id="unshuffle-btn">↕ Original order</button>
@@ -614,6 +630,21 @@
   </div>
 </div>
 
+<div id="reset-modal" class="data-overlay" style="display:none;">
+  <div class="data-box" dir="rtl" lang="ar" role="dialog" aria-modal="true" aria-labelledby="reset-title">
+    <h3 id="reset-title">↺ Reset</h3>
+    <p class="data-desc" id="reset-scope"></p>
+    <label class="reset-opt"><input type="checkbox" id="reset-answers" checked> <span>الإجابات</span></label>
+    <label class="reset-opt"><input type="checkbox" id="reset-ink"> <span>الرسومات</span></label>
+    <label class="reset-opt"><input type="checkbox" id="reset-favs"> <span>المفضلة</span></label>
+    <label class="reset-opt"><input type="checkbox" id="reset-order" checked> <span>الترتيب الأصلي (إلغاء الـ Shuffle)</span></label>
+    <div class="data-actions" style="margin-top:.9rem">
+      <button class="data-action-btn danger" id="reset-ok-btn">امسح المختار</button>
+      <button class="data-action-btn" id="reset-cancel-btn">إلغاء</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 <div id="save-warn" dir="rtl" lang="ar" role="alert"><span></span><button id="save-warn-btn">💾 تصدير</button></div>
 <div id="lightbox" role="dialog" aria-label="صورة السؤال"><button aria-label="إغلاق">✕</button><img alt="صورة السؤال"></div>
@@ -646,6 +677,19 @@ function idbGet(key) {
   }));
 }
 // نجاح الحفظ = الـ transaction اتقفلت فعلاً (مش مجرد الطلب)، عشان امتلاء المساحة يبان
+function idbGetMany(keys) {
+  return _openDB().then(db => new Promise((res, rej) => {
+    const store = db.transaction(DB_STORE, 'readonly').objectStore(DB_STORE);
+    const out = {};
+    let left = keys.length;
+    if (!left) return res(out);
+    keys.forEach(k => {
+      const r = store.get(k);
+      r.onsuccess = () => { out[k] = r.result; if (!--left) res(out); };
+      r.onerror = () => rej(r.error);
+    });
+  }));
+}
 function idbPut(entries) {
   return _openDB().then(db => new Promise((res, rej) => {
     const tx = db.transaction(DB_STORE, 'readwrite');
@@ -680,7 +724,6 @@ let globalAnnotations = {};
 let globalFavourites = new Set(); 
 let scrollPositions = {}; 
 let fileCounter = 0;
-
 // ترتيب العرض بس: { [fileId]: [indexes] } — الـ IDs بتفضل زي ما هي فالإجابات والرسومات متتأثرش
 let shuffleOrders = {};
 function questionOrder(fId) {
@@ -719,7 +762,7 @@ let maxSeenTs = Date.now();     // "ساعة منطقية" — أعلى وقت �
                                  // إن أي حدث جديد محلي يترتب بعد أي حاجة استقبلناها، حتى لو ساعة
                                  // الجهاز نفسه متأخرة عن الجهاز التاني
 let currentView = 'all'; 
-const UI = { scale: 1.3, penSide: 'right' };
+const UI = { scale: 1.3, penSide: 'right', quick: false };
 let currentZoom = 1;
 
 let renderedCounts = {}; 
@@ -737,6 +780,10 @@ let blockCardClick = false;
 const STORAGE_KEY = 'QuizBoardApp_Data';
 const FILES_KEY = 'QuizBoardApp_Files'; // الأسئلة وصورها لوحدها: بتتكتب بس لما الملفات تتغير
 let savedFilesSig = '';
+// الرسم بيتحفظ كل كارت لوحده، وبنكتب بس الكروت اللي اتغيرت (بدل 14MB مع كل خط)
+const INK_PREFIX = 'QuizBoardApp_Ink_';
+let inkSigs = {};
+const inkSig = list => list.length + ':' + (list.at(-1)?.id ?? '') + ':' + (list.at(-1)?.points?.length ?? 0);
 let loadFailed = false;
 let deletedStrokes = {};  // { [strokeId]: ts } — خطوط اتشالت بالتراجع، متترجعش بالدمج
 const filesSig = files => Object.keys(files).sort().join();
@@ -813,13 +860,13 @@ function saveState() {
   saveCurrentScroll();
   if (loadFailed) return; // متكتبش فوق داتا ما قدرناش نقراها
   const state = {
-    fileOrder, fileCounter, currentFileId, currentView, globalAnswers, globalAnnotations,
+    fileOrder, fileCounter, currentFileId, currentView, globalAnswers, inkIds: Object.keys(globalAnnotations),
     globalFavourites: Array.from(globalFavourites), scrollPositions, renderedCounts, shuffleOrders,
     isLightMode: document.documentElement.classList.contains('light-mode'),
     smartCircle: PEN.smartCircle, penPanelOpen: PEN.isPanelOpen,
     penColor: PEN.color, penSize: PEN.size, penEraser: PEN.eraser, penDrawMode: PEN.drawMode,
     forceRedOnWrong: PEN.forceRedOnWrong,
-    uiScale: UI.scale, penSide: UI.penSide, nextPos: UI.nextPos, scrollZoom: currentZoom,
+    uiScale: UI.scale, penSide: UI.penSide, nextPos: UI.nextPos, quick: UI.quick, scrollZoom: currentZoom,
     answerTimestamps, favTimestamps, annotationTombstones, deletedStrokes, fileTombstones, maxSeenTs
   };
   document.getElementById('clear-all-data').style.display = fileOrder.length ? 'block' : 'none';
@@ -827,8 +874,17 @@ function saveState() {
   const entries = [[STORAGE_KEY, state]];
   if (sig !== savedFilesSig) entries.push([FILES_KEY, filesData]);
   savedFilesSig = sig;
+  const nextSigs = {};
+  Object.entries(globalAnnotations).forEach(([g, list]) => {
+    if (!Array.isArray(list)) return;
+    nextSigs[g] = inkSig(list);
+    if (inkSigs[g] !== nextSigs[g]) entries.push([INK_PREFIX + g, list]);
+  });
+  const prevSigs = inkSigs;
+  inkSigs = nextSigs;
   idbPut(entries).then(() => showSaveWarning('')).catch(e => {
     savedFilesSig = '';
+    inkSigs = {};
     console.warn('IndexedDB error:', e);
     showSaveWarning('⚠️ آخر تغيير ما اتحفظش — صدّر نسخة دلوقتي');
   });
@@ -868,10 +924,19 @@ async function loadState() {
     deletedStrokes = state.deletedStrokes || {};
     fileCounter = state.fileCounter || 0; currentFileId = state.currentFileId || null;
     globalAnswers = state.globalAnswers || {}; scrollPositions = state.scrollPositions || {};
-    renderedCounts = state.renderedCounts || {};
     shuffleOrders = state.shuffleOrders || {};
+    renderedCounts = state.renderedCounts || {};
 
-    globalAnnotations = state.globalAnnotations || {};
+    // النسخ القديمة: الرسم جوه state نفسها. الجديدة: كل كارت في مفتاح لوحده
+    if (state.globalAnnotations) { globalAnnotations = state.globalAnnotations; inkSigs = {}; }
+    else {
+      const ids = (state.inkIds || []).filter(g => allFiles[g.split('-')[0]]);
+      const raw = await idbGetMany(ids.map(g => INK_PREFIX + g));
+      globalAnnotations = {};
+      ids.forEach(g => { if (Array.isArray(raw[INK_PREFIX + g])) globalAnnotations[g] = raw[INK_PREFIX + g]; });
+      inkSigs = Object.fromEntries(Object.entries(globalAnnotations).map(([g, l]) => [g, inkSig(l)]));
+      if (ids.some(g => !globalAnnotations[g])) { loadFailed = true; throw new Error('missing ink'); }
+    }
     Object.keys(globalAnnotations).forEach(k => { if (!Array.isArray(globalAnnotations[k])) delete globalAnnotations[k]; });
     globalFavourites = new Set(state.globalFavourites || []);
 
@@ -892,6 +957,8 @@ async function loadState() {
     if (state.uiScale) UI.scale = state.uiScale;
     if (state.penSide) UI.penSide = state.penSide;
     if (state.nextPos) UI.nextPos = state.nextPos;
+    UI.quick = !!state.quick;
+    applyQuick();
     applyQuizBodyZoom();
     const zr = currentZoom / (state.scrollZoom || Math.min(1, window.innerWidth / 650));
     Object.keys(scrollPositions).forEach(k => scrollPositions[k] *= zr);
@@ -947,7 +1014,7 @@ document.getElementById('home-logo').addEventListener('click', () => {
 
 document.getElementById('clear-all-data').addEventListener('click', async () => {
   if (confirm("Are you sure you want to delete all uploaded files, drawings, and answers?")) {
-    await idbDel(STORAGE_KEY); await idbDel(FILES_KEY); location.reload();
+    await idbDel(STORAGE_KEY); await idbDel(FILES_KEY); for (const g of Object.keys(inkSigs)) await idbDel(INK_PREFIX + g); location.reload();
   }
 });
 
@@ -1738,6 +1805,19 @@ function attachDrawingListeners(card, globalId) {
   card.addEventListener('pointercancel', endDraw);
 }
 
+// ── حل سريع: صح = ينقل للسؤال اللي بعده، وزرار Next مستخبي ──
+function applyQuick() {
+  document.body.classList.toggle('quick-solve', UI.quick);
+  const b = document.getElementById('quick-btn');
+  b.textContent = UI.quick ? '⚡ حل سريع: شغال' : '⚡ حل سريع: مقفول';
+  b.setAttribute('aria-checked', UI.quick);
+}
+document.getElementById('quick-btn').addEventListener('click', () => {
+  UI.quick = !UI.quick;
+  applyQuick(); saveState();
+  showToast(UI.quick ? '⚡ حل سريع شغال: الإجابة الصح بتنقلك للسؤال اللي بعده' : 'حل سريع اتقفل', 2500);
+});
+
 function doAnswer(globalId, letter, correctLetter, strokeId) {
   if (globalAnswers[globalId]) return;
   globalAnswers[globalId] = letter;
@@ -1771,6 +1851,10 @@ function doAnswer(globalId, letter, correctLetter, strokeId) {
   }
   updateStats(); saveState();
   showUndo({ globalId, letter, addedFav, strokeId });
+  if (ok && UI.quick) setTimeout(() => {
+    // لسه نفس الإجابة (محصلش تراجع) ومفيش لمس للشاشة في آخر لحظة
+    if (globalAnswers[globalId] === letter) goNextUnanswered();
+  }, 650);
 }
 
 function toggleFav(globalId) {
@@ -1898,24 +1982,47 @@ document.getElementById('tab-fav').addEventListener('click', () => {
   setTimeout(saveState, 100);
 });
 
-document.getElementById('reset-btn').addEventListener('click', () => {
-  const all = currentView === 'all';
-  if (!confirm(all ? 'Reset this file? Answers and drawings will be erased, and the original order restored.'
-                   : 'Reset Favourites? Answers and drawings will be erased.')) return;
-  document.getElementById('menu').classList.remove('open');
+const resetBox = k => document.getElementById('reset-' + k);
+const resetKeys = ['answers', 'ink', 'favs', 'order'];
+function closeResetModal() { document.getElementById('reset-modal').style.display = 'none'; }
+function syncResetOk() {
+  document.getElementById('reset-ok-btn').disabled = !resetKeys.some(k => resetBox(k).checked && !resetBox(k).disabled);
+}
 
+document.getElementById('reset-btn').addEventListener('click', () => {
+  document.getElementById('menu').classList.remove('open');
+  const all = currentView === 'all';
+  document.getElementById('reset-scope').textContent = all
+    ? `الملف الحالي: ${filesData[currentFileId].name}` : 'أسئلة المفضلة (من كل الملفات)';
+  // الافتراضي كل مرة: الإجابات والترتيب بس — الرسم والمفضلة لازم تختارهم بنفسك
+  resetBox('answers').checked = true;
+  resetBox('ink').checked = false;
+  resetBox('favs').checked = false;
+  resetBox('order').disabled = !(all && shuffleOrders[currentFileId]);
+  resetBox('order').checked = !resetBox('order').disabled;
+  syncResetOk();
+  document.getElementById('reset-modal').style.display = 'flex';
+});
+resetKeys.forEach(k => resetBox(k).addEventListener('change', syncResetOk));
+document.getElementById('reset-cancel-btn').addEventListener('click', closeResetModal);
+document.getElementById('reset-modal').addEventListener('click', e => { if (e.target.id === 'reset-modal') closeResetModal(); });
+
+document.getElementById('reset-ok-btn').addEventListener('click', () => {
+  const want = Object.fromEntries(resetKeys.map(k => [k, resetBox(k).checked && !resetBox(k).disabled]));
+  closeResetModal();
+  const all = currentView === 'all';
   const scope = all
     ? filesData[currentFileId].questions.map((_, i) => `${currentFileId}-${i}`)
     : Array.from(globalFavourites);
   scope.forEach(g => {
-    forgetAnswer(g);
-    if (globalAnnotations[g]?.length) {
+    if (want.answers) forgetAnswer(g);
+    if (want.favs && globalFavourites.delete(g)) favTimestamps[g] = nextStrokeTs();
+    if (want.ink && globalAnnotations[g]?.length) {
       delete globalAnnotations[g];
       annotationTombstones[g] = nextStrokeTs();
     }
   });
-  if (all) delete shuffleOrders[currentFileId];
-
+  if (want.order) delete shuffleOrders[currentFileId];
   lastNext = null;
   hideUndo();
   initView(all ? currentFileId : 'fav', true);
@@ -2601,7 +2708,7 @@ function resetAllData() {
   globalAnswers = {}; globalAnnotations = {}; globalFavourites = new Set();
   scrollPositions = {}; renderedCounts = {};
   answerTimestamps = {}; favTimestamps = {}; annotationTombstones = {}; fileTombstones = {};
-  deletedStrokes = {}; savedFilesSig = '';
+  deletedStrokes = {}; savedFilesSig = ''; Object.keys(inkSigs).forEach(g => idbDel(INK_PREFIX + g).catch(() => {})); inkSigs = {};
 }
 
 // دمج بيانات مستوردة — بيحترم الحذف (tombstones) ويحسم التعارضات بالـ

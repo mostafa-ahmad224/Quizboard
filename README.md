@@ -4,9 +4,9 @@ QuizBoard is a browser-based study tool for multiple-choice questions. The proje
 
 ## Current version
 
-The current app is [`QuizBoard_v7.6.html`](./QuizBoard_v7.6.html), as confirmed by the project owner. The file is self-contained apart from PDF.js, which it loads from a CDN when PDF import is used. Open the HTML file in a modern browser; no build step or application server is needed for normal local use.
+The current app is [snapshot 023](./QuizBoard_snapshot_023.html), corresponding to v7.6 as confirmed by the project owner. The file is self-contained apart from PDF.js, which it loads from a CDN when PDF import is used. Open the HTML file in a modern browser; no build step or application server is needed for normal local use.
 
-The HTML title still says **QuizBoard Pro v7**. The filename and the shared v7.6 conversation identify this snapshot as v7.6.
+The document title now uses the neutral snapshot ID. Only filenames and HTML `<title>` values were normalized; quiz behavior and storage/schema versions were not changed.
 
 ## What v7.6 does
 
@@ -31,10 +31,10 @@ PDF import loads PDF.js from a CDN, so the library must be reachable when it is 
 
 This summary records user requests, implementation decisions, and outcomes found in the shared conversations. It is not a claim that every intermediate source file was preserved.
 
-1. **Quiz and pen foundation — `QuizBoard.html`**
+1. **Quiz and pen foundation — snapshot 001**
    The first version was a single-file quiz app for `.txt` MCQs. The initial priorities were one scrollable page of questions, correct/wrong feedback, explanations after wrong answers, favourites, and Samsung S Pen writing saved per question. The pen was changed from a separate note area to a transparent overlay directly on the question card.
 
-2. **Persistence, drawing, and favourites — v5-era snapshots**
+2. **Persistence, drawing, and favourites — snapshots 002-005**
    Follow-up work addressed drawings moving when explanations changed card dimensions, saving state across reloads, horizontal scrolling in the pen colour palette, and smart-circle selection. Favourites were changed to retain their question state, and wrong answers could be favourited automatically. A light theme was added. Export work introduced a print-only question view for PDF output.
 
 3. **Print/export reliability**
@@ -43,27 +43,46 @@ This summary records user requests, implementation decisions, and outcomes found
 4. **PDF question import — v6.6/v6.7-era work**
    PDF.js was added to extract questions and answer marks from quiz PDFs rather than infer answers from subject knowledge. The extraction was tested against one supplied PDF, including marked answers, Arabic notes as explanations, and embedded figures. The shared conversation reports 43 questions and 43 detected answers for that test; that is a historical report, not a guarantee for other PDF layouts.
 
-5. **Tablet and reading experience — v6.3-in-app / v6.9-filename work**
-   The app was adjusted for prolonged use on a 13-inch tablet: card zoom controls were added while preserving the underlying card dimensions, themes were softened, pen controls became dockable, touch targets were enlarged, the top bar could get out of the way while scrolling, Arabic explanations received right-to-left handling, and a next-unanswered control was added. The conversation names the file `QuizBoard_v6-9.html` while saying the app identifies itself as v6.3; filenames and in-app version labels were not always kept in sync.
+5. **Tablet and reading experience — snapshot 010**
+   The app was adjusted for prolonged use on a 13-inch tablet: card zoom controls were added while preserving the underlying card dimensions, themes were softened, pen controls became dockable, touch targets were enlarged, the top bar could get out of the way while scrolling, Arabic explanations received right-to-left handling, and a next-unanswered control was added. The conversation names the source file `QuizBoard_v6-9.html` while saying the app identifies itself as v6.3; the normalized document title now identifies it as snapshot 010.
 
-6. **Shuffle and reset behavior — v7.2 through v7.5**
+6. **Shuffle and reset behavior — snapshots 019-022**
    Shuffle and an original-order action were requested and added. Reset behavior changed over iterations, with a concern that a reset could erase drawings or favourites unexpectedly. The v7.5 comparison in the conversation reports that shuffle/original-order controls had disappeared and that reset no longer cleared drawings or favourites.
 
-7. **Mobile drawing alignment and recovery — v7.6**
+7. **Mobile drawing alignment and recovery — snapshot 023 (v7.6)**
    The reported v7.6 work restored shuffle/original-order behavior, retained the v7.5 changes, and addressed annotation drift on narrow screens. The proposed fix kept a stable logical card layout and replaced geometry-sensitive borders with outlines plus compensating padding. The shared conversation reports testing 755 annotated questions in phone-width browser emulation: 2 shifted cards at 390 px and 4 at 360 px, down from 755 at 390 px in v7.5. This was emulation, not testing on the owner's actual phone or tablet. The owner then requested a checkbox-based reset so each category could be selected separately; v7.6 contains options for answers, drawings, favourites, and order.
 
-## Version archive
+## Snapshot archive
 
-All supplied HTML snapshots are retained at the repository root with their original filenames. Parentheses such as `(1)` and `(2)` are part of the supplied filenames and have not been normalized.
+All 23 files use the normalized name `QuizBoard_snapshot_NNN.html`, and each HTML document title identifies the same snapshot number. IDs are assigned by the supplied version-name groups, with numbered variants after their base file. They are neutral catalog IDs, not a guarantee of chronological order or parent/child history.
 
-The available files are:
+| Snapshot | Source filename before normalization |
+| --- | --- |
+| 001 | `QuizBoard.html` |
+| 002 | `QuizBoard_v5.html` |
+| 003 | `QuizBoard_v5_complete.html` |
+| 004 | `QuizBoard_v5_complete-1.html` |
+| 005 | `QuizBoard_v5_complete-2.html` |
+| 006 | `QuizBoard_v6-1.html` |
+| 007 | `QuizBoard_v6-5.html` |
+| 008 | `QuizBoard_v6-7 (1).html` |
+| 009 | `QuizBoard_v6-8.html` |
+| 010 | `QuizBoard_v6-9.html` |
+| 011 | `QuizBoard_v6-9 (1).html` |
+| 012 | `QuizBoard_v6-9 (2).html` |
+| 013 | `QuizBoard_v6-9 (3).html` |
+| 014 | `QuizBoard_v6-9 (4).html` |
+| 015 | `QuizBoard_v7 (1).html` |
+| 016 | `QuizBoard_v7 (2).html` |
+| 017 | `QuizBoard_v7-1.html` |
+| 018 | `QuizBoard_v7.1.html` |
+| 019 | `QuizBoard_v7.2.html` |
+| 020 | `QuizBoard_v7.3.html` |
+| 021 | `QuizBoard_v7.4.html` |
+| 022 | `QuizBoard_v7.5.html` |
+| 023 | `QuizBoard_v7.6.html` |
 
-- `QuizBoard.html`
-- `QuizBoard_v5.html`, `QuizBoard_v5_complete.html`, `QuizBoard_v5_complete-1.html`, `QuizBoard_v5_complete-2.html`
-- `QuizBoard_v6-1.html`, `QuizBoard_v6-5.html`, `QuizBoard_v6-7 (1).html`, `QuizBoard_v6-8.html`, `QuizBoard_v6-9.html`, `QuizBoard_v6-9 (1).html`, `QuizBoard_v6-9 (2).html`, `QuizBoard_v6-9 (3).html`, `QuizBoard_v6-9 (4).html`
-- `QuizBoard_v7 (1).html`, `QuizBoard_v7-1.html`, `QuizBoard_v7.1.html`, `QuizBoard_v7.2.html`, `QuizBoard_v7.3.html`, `QuizBoard_v7.4.html`, `QuizBoard_v7.5.html`, `QuizBoard_v7.6.html`
-
-Only one identical copy of each snapshot is retained. The remaining similarly named files are distinct snapshots. The names alone do not establish their exact parent/child relationships, so the archive does not invent a commit-by-commit development history.
+Snapshot 023 is the owner-confirmed current version. Distinct snapshots with similar original filenames remain separate files.
 
 ## Missing history and confidence
 
@@ -73,7 +92,5 @@ The shared chats do not explain every change between v7.1 and v7.5 or every dist
 
 ## Repository notes
 
-- This is a local Git repository prepared for later upload. No remote has been configured and nothing has been pushed.
-- The HTML snapshots are kept unchanged; this README is the only added project documentation.
-- Identical snapshot copies have been removed, keeping one file from each matching group.
+- Snapshot filenames and HTML document titles use the normalized IDs; no application behavior or storage/schema version was changed.
 - The shared conversation transcripts and share URLs are not copied into the repository. The history above summarizes their relevant design decisions without embedding the conversations.
