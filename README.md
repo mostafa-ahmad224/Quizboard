@@ -1,96 +1,91 @@
 # QuizBoard Pro
 
-QuizBoard is a browser-based study tool for multiple-choice questions. The project is kept as a set of standalone HTML snapshots so the original versions remain available for comparison.
+A lightweight, browser-based study app for practicing multiple-choice questions, reviewing answers, and annotating questions on screen.
 
-## Current version
+## Current release
 
-The current app is [snapshot 023](./QuizBoard_snapshot_023.html), corresponding to v7.6 as confirmed by the project owner. The file is self-contained apart from PDF.js, which it loads from a CDN when PDF import is used. Open the HTML file in a modern browser; no build step or application server is needed for normal local use.
+**Version:** v7.6
 
-The document title now uses the neutral snapshot ID. Only filenames and HTML `<title>` values were normalized; quiz behavior and storage/schema versions were not changed.
+**Snapshot:** [`QuizBoard_snapshot_023.html`](./QuizBoard_snapshot_023.html)
 
-## What v7.6 does
+Open the snapshot in a modern browser. It requires no installation, build process, or application server. The snapshots are independent HTML files; use snapshot 023 for the current version.
 
-- Imports multiple `.txt` question files and quiz PDFs by browsing or drag-and-drop. The text format uses `*` after the correct option, `Exp:` for an explanation, and `=====` between questions.
-- Reads marked answers and question content from the supported PDF layout, and can include figures and Arabic side notes as question images and explanations. The PDF extraction work was developed against Microsoft Forms review PDFs; other PDF layouts may need different recognition rules.
-- Presents questions as cards in an all-questions view, with answer feedback, progress statistics, and explanations. Explanations are available from the hint control and appear automatically after a wrong answer.
-- Supports favourites. Questions answered incorrectly are added automatically, and a favourite retains the question's answer and drawing state.
-- Provides per-question drawing over the card, including pen colours and sizes, erasing, undo, smart-circle answer selection, and an option to force red ink on questions answered incorrectly. The toolbar can be moved to the other side.
-- Supports shuffle and return to original order.
-- Offers a reset dialog with separate choices for answers, drawings, favourites, and shuffled order.
-- Includes dark and paper/light themes, adjustable card zoom, a next-unanswered control, and progressive question rendering intended to reduce the work of displaying long quizzes.
-- Exports favourites to PDF and exports/imports a JSON backup. Import supports merging with existing data or replacing it.
-- Saves app state in the browser's IndexedDB, including imported files, answers, drawings, favourites, ordering, and preferences.
+## Features
 
-### Storage and portability
+### Questions and importing
 
-IndexedDB is local to the browser profile and origin. A browser reload should retain saved state, but this is not a substitute for a backup. Use **Export / Import** to move or restore data on another device. The v7.6 file does not include an active remote synchronization interface; the conversations explored peer-to-peer, a hosted API, and GitHub Gist approaches, but those should not be treated as features of this snapshot. The current file only removes remnants of old sync settings during startup.
+- Import multiple `.txt` files and supported quiz PDFs by browsing or drag-and-drop.
+- Review questions in a scrollable card interface.
+- Extract marked answers, figures, and Arabic side notes from supported PDF layouts.
 
-PDF import loads PDF.js from a CDN, so the library must be reachable when it is first needed (or already cached). Text-file import and the rest of the app are contained in the HTML file.
+### Answering and review
 
-## How the project evolved
+- See immediate correct/incorrect feedback and progress statistics.
+- View explanations after incorrect answers or with the hint control.
+- Automatically save incorrectly answered questions to Favourites.
+- Jump to the next unanswered question.
 
-This summary records user requests, implementation decisions, and outcomes found in the shared conversations. It is not a claim that every intermediate source file was preserved.
+### Drawing and navigation
 
-1. **Quiz and pen foundation — snapshot 001**
-   The first version was a single-file quiz app for `.txt` MCQs. The initial priorities were one scrollable page of questions, correct/wrong feedback, explanations after wrong answers, favourites, and Samsung S Pen writing saved per question. The pen was changed from a separate note area to a transparent overlay directly on the question card.
+- Draw on individual question cards; annotations stay associated with their questions.
+- Use configurable pen colours and sizes, eraser, undo, and smart-circle answer selection.
+- Optionally force red ink on incorrectly answered questions; move the drawing toolbar to the other side.
+- Shuffle questions and restore their original order.
+- Reset selected answers, drawings, favourites, or question order from the reset dialog.
 
-2. **Persistence, drawing, and favourites — snapshots 002-005**
-   Follow-up work addressed drawings moving when explanations changed card dimensions, saving state across reloads, horizontal scrolling in the pen colour palette, and smart-circle selection. Favourites were changed to retain their question state, and wrong answers could be favourited automatically. A light theme was added. Export work introduced a print-only question view for PDF output.
+### Appearance and export
 
-3. **Print/export reliability**
-   The print flow evolved after blank pages, lost star/lightbulb controls, and shifted or missing annotations were reported. The later approach builds a temporary print area from question cards, preserves the card's layout when drawing annotations, and waits for the browser's print lifecycle instead of removing print content immediately. The conversations also identify a roughly 650-pixel logical card width as important to keeping drawing coordinates stable.
+- Switch between dark and paper/light themes and adjust card zoom.
+- Export favourite questions to PDF.
+- Export a JSON backup, or import one by merging it with existing data or replacing that data.
 
-4. **PDF question import — v6.6/v6.7-era work**
-   PDF.js was added to extract questions and answer marks from quiz PDFs rather than infer answers from subject knowledge. The extraction was tested against one supplied PDF, including marked answers, Arabic notes as explanations, and embedded figures. The shared conversation reports 43 questions and 43 detected answers for that test; that is a historical report, not a guarantee for other PDF layouts.
+## Getting started
 
-5. **Tablet and reading experience — snapshot 010**
-   The app was adjusted for prolonged use on a 13-inch tablet: card zoom controls were added while preserving the underlying card dimensions, themes were softened, pen controls became dockable, touch targets were enlarged, the top bar could get out of the way while scrolling, Arabic explanations received right-to-left handling, and a next-unanswered control was added. The conversation names the source file `QuizBoard_v6-9.html` while saying the app identifies itself as v6.3; the normalized document title now identifies it as snapshot 010.
+1. Open [`QuizBoard_snapshot_023.html`](./QuizBoard_snapshot_023.html) in a modern browser.
+2. Import `.txt` question files or a supported quiz PDF.
+3. Answer questions, add favourites, and annotate cards as needed.
 
-6. **Shuffle and reset behavior — snapshots 019-022**
-   Shuffle and an original-order action were requested and added. Reset behavior changed over iterations, with a concern that a reset could erase drawings or favourites unexpectedly. The v7.5 comparison in the conversation reports that shuffle/original-order controls had disappeared and that reset no longer cleared drawings or favourites.
+No Node.js, Python, build tools, or server are required. PDF import needs internet access to load PDF.js from its CDN unless the library is already cached.
 
-7. **Mobile drawing alignment and recovery — snapshot 023 (v7.6)**
-   The reported v7.6 work restored shuffle/original-order behavior, retained the v7.5 changes, and addressed annotation drift on narrow screens. The proposed fix kept a stable logical card layout and replaced geometry-sensitive borders with outlines plus compensating padding. The shared conversation reports testing 755 annotated questions in phone-width browser emulation: 2 shifted cards at 390 px and 4 at 360 px, down from 755 at 390 px in v7.5. This was emulation, not testing on the owner's actual phone or tablet. The owner then requested a checkbox-based reset so each category could be selected separately; v7.6 contains options for answers, drawings, favourites, and order.
+## Supported question formats
 
-## Snapshot archive
+### Text files
 
-All 23 files use the normalized name `QuizBoard_snapshot_NNN.html`, and each HTML document title identifies the same snapshot number. IDs are assigned by the supplied version-name groups, with numbered variants after their base file. They are neutral catalog IDs, not a guarantee of chronological order or parent/child history.
+Each question uses `*` immediately after the correct option, `Exp:` for an explanation, and `=====` as a question separator:
 
-| Snapshot | Source filename before normalization |
-| --- | --- |
-| 001 | `QuizBoard.html` |
-| 002 | `QuizBoard_v5.html` |
-| 003 | `QuizBoard_v5_complete.html` |
-| 004 | `QuizBoard_v5_complete-1.html` |
-| 005 | `QuizBoard_v5_complete-2.html` |
-| 006 | `QuizBoard_v6-1.html` |
-| 007 | `QuizBoard_v6-5.html` |
-| 008 | `QuizBoard_v6-7 (1).html` |
-| 009 | `QuizBoard_v6-8.html` |
-| 010 | `QuizBoard_v6-9.html` |
-| 011 | `QuizBoard_v6-9 (1).html` |
-| 012 | `QuizBoard_v6-9 (2).html` |
-| 013 | `QuizBoard_v6-9 (3).html` |
-| 014 | `QuizBoard_v6-9 (4).html` |
-| 015 | `QuizBoard_v7 (1).html` |
-| 016 | `QuizBoard_v7 (2).html` |
-| 017 | `QuizBoard_v7-1.html` |
-| 018 | `QuizBoard_v7.1.html` |
-| 019 | `QuizBoard_v7.2.html` |
-| 020 | `QuizBoard_v7.3.html` |
-| 021 | `QuizBoard_v7.4.html` |
-| 022 | `QuizBoard_v7.5.html` |
-| 023 | `QuizBoard_v7.6.html` |
+```text
+Which option is correct?
+a. First option
+b. Second option*
+c. Third option
+d. Fourth option
+Exp: Explanation shown during review.
+=====
+```
 
-Snapshot 023 is the owner-confirmed current version. Distinct snapshots with similar original filenames remain separate files.
+Multiple text files can be imported together.
 
-## Missing history and confidence
+### PDF files
 
-The conversations refer to intermediate versions including v6.2, v6.3, v6.4, and v6.6, but those exact HTML snapshots were not supplied. The owner says they cannot provide them because the files were edited afterward. Their reported changes are summarized above where the conversations support them; the missing files cannot be reconstructed byte-for-byte from those summaries.
+PDF import uses PDF.js to read questions and answer marks. The extraction rules were developed primarily for Microsoft Forms review PDFs. Other PDF layouts may require different recognition rules; see [development history](./DEVELOPMENT_HISTORY.md).
 
-The shared chats do not explain every change between v7.1 and v7.5 or every distinct snapshot in the archive. Those differences remain available in the source files for direct comparison and are intentionally not guessed at here.
+## Data and portability
 
-## Repository notes
+QuizBoard stores imported files, answers, drawings, favourites, question order, and preferences in the browser's IndexedDB. Data is associated with the browser profile and origin, and may be lost if browser data is cleared or storage is unavailable. Reloading the app should preserve state, but browser storage is not a backup.
 
-- Snapshot filenames and HTML document titles use the normalized IDs; no application behavior or storage/schema version was changed.
-- The shared conversation transcripts and share URLs are not copied into the repository. The history above summarizes their relevant design decisions without embedding the conversations.
+Use **Export / Import** to back up data or move it between devices and browser profiles.
+
+The current v7.6 snapshot does not include active remote synchronization. Peer-to-peer, hosted API, and GitHub Gist approaches were explored during development but are not features of the current snapshot.
+
+## Project documentation
+
+- [Snapshot index](./SNAPSHOTS.md): normalized snapshot IDs and their original filenames.
+- [Development history](./DEVELOPMENT_HISTORY.md): design decisions, major changes, testing notes, and known gaps in the historical record.
+
+## Technical overview
+
+- **Format:** standalone HTML snapshots.
+- **Technologies:** HTML, CSS, and JavaScript.
+- **Persistence:** browser IndexedDB.
+- **PDF processing:** PDF.js loaded from a CDN when needed.
+- **Backend/build system:** none required for the current app's normal features.
