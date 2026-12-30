@@ -1,0 +1,2370 @@
+<!DOCTYPE html>
+<html lang="en" class="app-loading">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuizBoard Pro v6.2</title>
+<style>
+  :root {
+    --bg:       #0f1623;
+    --surface:  #1a2235;
+    --card:     #1e2a40;
+    --border:   #2a3a55;
+    --teal:     #0ea5a0;
+    --teal-dim: #0ea5a018;
+    --teal-mid: #0ea5a040;
+    --red:      #e05c5c;
+    --green:    #4caf87;
+    --yellow:   #f0a500;
+    --text:     #e8edf5;
+    --muted:    #7a8ba8;
+    --pt-bg:    #131c2e;
+    
+    --hover-border: #6366f1;
+    --hover-bg:     #6366f118;
+
+    --mono: 'Courier New', Courier, monospace;
+    --sans: 'Segoe UI', system-ui, sans-serif;
+  }
+
+  :root.light-mode {
+    --bg:       #f4f7f6;
+    --surface:  #ffffff;
+    --card:     #ffffff;
+    --border:   #d1d9e6;
+    --teal:     #0c8b87;
+    --teal-dim: #0c8b8718;
+    --teal-mid: #0c8b8740;
+    --red:      #d93838;
+    --green:    #2e8c63;
+    --yellow:   #d69100;
+    --text:     #1e2a40;
+    --muted:    #64748b;
+    --pt-bg:    #eaeff5;
+
+    --hover-border: #4f46e5;
+    --hover-bg:     #4f46e515;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { color-scheme: dark light; overflow-x: clip; /* يمنع horizontal scroll لما الـ zoom wrapper بيتجاوز الـ viewport */ }
+  html.app-loading body { visibility: hidden; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; transition: background .3s, color .3s; font-size: 14px; }
+
+  /* ─── UPLOAD ─── */
+  #upload-screen {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; min-height: 100vh; padding: 2rem; gap: 2rem;
+    position: relative;
+  }
+  #sync-btn-home {
+    position: absolute; top: 1.2rem; right: 1.2rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: .5rem .8rem; font-size: 1.1rem;
+  }
+  .logo { font-family: var(--mono); font-size: 2.2rem; font-weight: bold; color: var(--teal); letter-spacing: -1px; }
+  .logo span { color: var(--text); }
+  .tagline { color: var(--muted); font-size: 0.95rem; text-align: center; max-width: 340px; }
+  .drop-zone {
+    border: 2px dashed var(--border); border-radius: 16px; width: 100%; max-width: 420px;
+    padding: 3rem 2rem; text-align: center; cursor: pointer;
+    transition: border-color .2s, background .2s; position: relative;
+  }
+  .drop-zone:hover, .drop-zone.over { border-color: var(--teal); background: var(--teal-dim); }
+  .drop-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .drop-icon { font-size: 3rem; margin-bottom: 1rem; display: block; }
+  .drop-zone h2 { font-size: 1.1rem; margin-bottom: .4rem; }
+  .drop-zone p  { color: var(--muted); font-size: .85rem; }
+  .demo-btn, .clear-data-btn {
+    background: none; border: 1px solid var(--border); color: var(--muted);
+    padding: .5rem 1.2rem; border-radius: 8px; cursor: pointer; font-size: .85rem;
+    transition: all .2s;
+  }
+  .demo-btn:hover { color: var(--teal); border-color: var(--teal); }
+  .clear-data-btn { color: var(--red); margin-top: 1rem; }
+  .clear-data-btn:hover { background: var(--red); color: white; }
+
+  /* ─── TOAST ─── */
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(100px);
+    background: var(--card); border: 1px solid var(--red); color: var(--text);
+    padding: .65rem 1.3rem; border-radius: 10px; font-size: .85rem;
+    box-shadow: 0 8px 24px #00000060; z-index: 1000;
+    opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none;
+    max-width: 90%; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ─── SYNC MODAL ─── */
+  .sync-overlay {
+    position: fixed; inset: 0; background: #00000080; z-index: 2000;
+    display: flex; align-items: center; justify-content: center; padding: 1.2rem;
+  }
+  .sync-box {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 1.4rem; max-width: 380px; width: 100%; font-family: var(--sans);
+    box-shadow: 0 20px 60px #00000050;
+  }
+  .sync-box h3 { margin: 0 0 .6rem; color: var(--text); font-size: 1.05rem; }
+  .sync-desc { color: var(--muted); font-size: .85rem; line-height: 1.6; margin: 0 0 .9rem; }
+  .sync-status-line { font-size: .85rem; color: var(--text); margin-bottom: .9rem; padding: .5rem .7rem; background: var(--pt-bg); border-radius: 8px; }
+  .sync-code-input {
+    width: 100%; box-sizing: border-box; padding: .65rem .8rem; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    font-family: var(--mono); font-size: 1rem; letter-spacing: 1px; text-align: center;
+    margin-bottom: .8rem;
+  }
+  .sync-actions { display: flex; gap: .5rem; margin-bottom: .5rem; }
+  .sync-action-btn {
+    flex: 1; padding: .55rem .6rem; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font-family: var(--sans); font-size: .82rem;
+    cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  .sync-action-btn.primary { border-color: var(--teal); color: var(--teal); }
+  .sync-action-btn:hover { background: var(--hover-bg); }
+  #sync-btn.sync-paired   { color: var(--yellow); }
+  #sync-btn.sync-live     { color: var(--green); }
+
+  /* ─── QUIZ SCREEN ─── */
+  #quiz-screen { display: none; }
+
+  /* ─── TOPBAR ─── */
+  .topbar { position: sticky; top: 0; z-index: 300; background: var(--bg); }
+  .topbar-row1 { display: flex; align-items: center; gap: .5rem; padding: .65rem 1.25rem .3rem; flex-wrap: wrap; }
+  .topbar-row2 { display: flex; align-items: center; gap: .5rem; padding: 0.3rem 1.25rem .65rem; }
+  .topbar .logo { font-size: 1.15rem; margin-right: auto; cursor: pointer; }
+
+  .file-select {
+    background: var(--surface); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: .3rem .5rem; font-family: var(--sans); font-size: .85rem;
+    max-width: 140px; text-overflow: ellipsis; outline: none; cursor: pointer;
+  }
+
+  .tab-btn {
+    background: none; border: none; color: var(--muted); font-family: var(--sans);
+    font-size: .88rem; padding: .35rem .8rem; border-radius: 8px; cursor: pointer;
+    transition: color .2s, background .2s;
+  }
+  .tab-btn.active, .tab-btn:hover { color: var(--teal); background: var(--teal-dim); }
+
+  .icon-btn {
+    background: none; border: none; color: var(--muted); font-size: 1.05rem;
+    cursor: pointer; padding: .35rem; border-radius: 8px; transition: color .2s;
+  }
+  .icon-btn:hover { color: var(--teal); }
+
+  .reset-btn {
+    background: none; border: 1px solid var(--border); color: var(--muted);
+    border-radius: 8px; padding: .3rem .7rem; font-size: .8rem; cursor: pointer;
+    transition: color .2s, border-color .2s; margin-left: auto;
+  }
+  .reset-btn:hover { color: var(--red); border-color: var(--red); }
+
+  /* ── PEN TOOLBAR ── */
+  .pen-toolbar {
+    display: none; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: .45rem 1.25rem .5rem; border-top: 1px solid var(--border);
+    background: var(--pt-bg); transition: background .3s;
+  }
+  .pt-label { font-size: .72rem; color: var(--muted); font-family: var(--mono); letter-spacing: .04em; white-space: nowrap; margin-right: 2px; }
+  .pt-sep { width: 1px; height: 20px; background: var(--border); flex-shrink: 0; }
+
+  #pt-colors {
+    display: flex; align-items: center; gap: 6px; overflow-x: auto;
+    max-width: 160px; padding: 4px 2px; scroll-snap-type: x mandatory;
+    scroll-behavior: smooth; -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+  }
+  #pt-colors::-webkit-scrollbar { height: 4px; }
+  #pt-colors::-webkit-scrollbar-thumb { background-color: var(--border); border-radius: 10px; }
+
+  .pt-color {
+    width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; cursor: pointer;
+    transition: border-color .15s, transform .15s; flex-shrink: 0; scroll-snap-align: center;
+  }
+  .pt-color:hover { transform: scale(1.15); }
+  .pt-color.selected { box-shadow: 0 0 0 2px var(--muted); border-color: var(--bg); }
+
+  .pt-size, .pt-btn {
+    background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 7px; padding: 3px 10px; font-size: .76rem; cursor: pointer;
+    transition: color .15s, border-color .15s, background .15s; white-space: nowrap;
+  }
+  .pt-size { padding: 2px 8px; }
+  .pt-size:hover, .pt-size.selected { color: var(--teal); border-color: var(--teal); background: var(--teal-dim); }
+  .pt-btn:hover { color: var(--text); border-color: var(--muted); }
+  .pt-btn.active-tool { color: var(--teal); border-color: var(--teal); background: var(--teal-dim); }
+  .pt-btn.eraser-on   { color: var(--red);  border-color: var(--red); }
+  .pt-btn.smart-on    { color: var(--yellow); border-color: var(--yellow); background: #f0a50015; }
+  .pt-btn.red-force-on { color: var(--red); border-color: var(--red); background: #e05c5c15; }
+
+  .pt-preview-wrap { display: flex; align-items: center; margin-left: 2px; }
+  .pt-preview {
+    border-radius: 50%; background: #fff; transition: width .15s, height .15s, background .15s;
+    pointer-events: none; border: 1px solid var(--border);
+  }
+
+  .pt-input-badge {
+    margin-left: auto; font-size: .7rem; font-family: var(--mono);
+    padding: 2px 8px; border-radius: 20px; border: 1px solid var(--border); color: var(--muted);
+    white-space: nowrap; transition: color .2s, border-color .2s, background .2s;
+  }
+  .pt-input-badge.pen   { color: var(--teal);   border-color: var(--teal);   background: var(--teal-dim); }
+  .pt-input-badge.touch { color: var(--yellow); border-color: var(--yellow); background: #f0a50015; }
+  .pt-input-badge.mouse { color: var(--muted);  border-color: var(--border); background: transparent; }
+
+  /* ─── TERMINAL PROGRESS BAR ─── */
+  .stats-bar {
+    display: flex; align-items: center; gap: .75rem;
+    padding: .45rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono); font-size: .8rem;
+    color: var(--muted); overflow-x: auto; scrollbar-width: none;
+    white-space: nowrap;
+  }
+  .stats-bar::-webkit-scrollbar { display: none; }
+  .term-bar   { letter-spacing: -1.5px; flex-shrink: 0; }
+  #term-filled { color: var(--teal); }
+  #term-empty  { color: var(--border); }
+  .term-frac   { color: var(--text); padding-left: .2rem; }
+  .term-frac b { color: inherit; font-weight: 700; }
+  .stats-bar .s-ok   { color: var(--green); }
+  .stats-bar .s-bad  { color: var(--red);   }
+  .stats-bar .s-skip { color: var(--yellow); }
+
+  /* ─── QUIZ BODY ─── */
+  /* الـ wrapper بيمنع horizontal overflow قبل ما الـ zoom يتطبق —
+     بعدين JS بيحسب الـ zoom الصح لكل شاشة */
+  #quiz-scroll-x {
+    overflow-x: hidden;
+  }
+
+  .quiz-body {
+    max-width: 650px; margin: 0 auto; padding: 2.5rem 1.4rem 5rem; 
+    display: flex; flex-direction: column; gap: 2rem; 
+  }
+  #fav-empty-msg { display: none; text-align: center; padding: 4rem 2rem; color: var(--muted); }
+  #fav-empty-msg span { font-size: 2.5rem; display: block; margin-bottom: 1rem; color: var(--yellow); }
+
+  /* ─── CARD ─── */
+  .q-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden;
+    transition: border-color .2s, background .3s; position: relative;
+  }
+  .q-card.answered-correct { border-color: var(--green); }
+  .q-card.answered-wrong   { border-color: var(--red);   }
+  .q-card.is-favourite     { box-shadow: 0 0 0 1px var(--yellow); }
+
+  .q-card-content { position: relative; z-index: 1; }
+
+  .q-header { display: flex; align-items: flex-start; gap: 1rem; padding: 1.5rem 1.4rem 1.2rem; }
+  .q-num {
+    font-family: var(--mono); font-size: .73rem; color: var(--teal);
+    background: var(--teal-dim); padding: .15rem .5rem; border-radius: 5px;
+    white-space: nowrap; margin-top: 2px; flex-shrink: 0;
+  }
+  
+  .q-file-badge {
+    position: absolute; top: 0; right: 0; z-index: 10; font-size: 0.65rem; color: var(--muted); 
+    background: var(--surface); padding: 3px 10px; border-bottom-left-radius: 8px; 
+    border-left: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    font-family: var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px;
+  }
+
+  .q-text { font-size: 1rem; line-height: 1.65; flex: 1; }
+  .q-actions { display: flex; align-items: center; gap: .5rem; flex-shrink: 0; margin-top: 1px; }
+
+  .q-img { display:block; max-width:100%; max-height:340px; margin:.6rem auto .2rem; border-radius:8px; background:#fff; pointer-events:none; user-select:none; -webkit-user-drag:none; }
+  .fav-btn, .exp-btn {
+    background: none; border: none; font-size: 1.1rem; cursor: pointer;
+    color: var(--muted); transition: color .15s, transform .15s; padding: 2px; z-index: 10; position: relative;
+  }
+  .fav-btn:hover, .exp-btn:hover { transform: scale(1.2); }
+  .fav-btn.active  { color: var(--yellow); }
+  .exp-btn.active  { color: var(--teal); }
+
+  .ann-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); opacity: 0; transition: opacity .2s; flex-shrink: 0; }
+  .ann-dot.visible { opacity: 1; }
+
+  .q-choices { display: flex; flex-direction: column; gap: .5rem; padding: 0 1.4rem 1.5rem; }
+  .choice-btn {
+    background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    border-radius: 10px; padding: .7rem 1rem; text-align: left; cursor: pointer;
+    font-family: var(--sans); font-size: .95rem; display: flex; align-items: center; gap: .7rem;
+    transition: border-color .15s, background .15s; position: relative; z-index: 2; 
+  }
+  .choice-btn:hover:not(:disabled) { border-color: var(--hover-border); background: var(--hover-bg); }
+  .choice-btn:disabled { cursor: default; }
+  .choice-btn .cl     { font-family: var(--mono); font-size: .8rem; color: var(--muted); min-width: 18px; pointer-events: none; }
+  .choice-btn .c-text { pointer-events: none; } /* يمنع تداخل العناصر الداخلية مع Smart Circle */
+  .choice-btn.correct { border-color: var(--green); background: #4caf8715; }
+  .choice-btn.correct .cl { color: var(--green); }
+  .choice-btn.wrong   { border-color: var(--red);   background: #e05c5c15; }
+  .choice-btn.wrong .cl   { color: var(--red); }
+
+  .q-exp {
+    display: none; background: var(--teal-dim); border-top: 1px solid var(--teal-mid);
+    padding: .85rem 1.4rem; font-size: .88rem; color: var(--text); line-height: 1.6;
+  }
+  .q-exp.visible, .q-exp.force-visible { display: block; }
+  .q-exp strong  { color: var(--teal); }
+
+  /* ─── CANVAS OVERLAY ─── */
+  .canvas-container { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 50; pointer-events: none; border-radius: 16px; overflow: hidden; }
+  .card-canvas { width: 100%; height: 100%; display: block; }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .particle {
+    position: fixed; pointer-events: none; z-index: 9999;
+    animation: popParticle 1.4s cubic-bezier(0.15, 0.9, 0.2, 1) forwards;
+  }
+  @keyframes popParticle {
+    0% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+    100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(0) rotate(var(--rot)); opacity: 0; }
+  }
+
+  .loader { display: none; text-align: center; padding: 2rem; color: var(--muted); font-size: 0.9rem; }
+  .loader.active { display: block; }
+
+  @media (max-width: 520px) {
+    /* .quiz-body: عرضها ثابت 390px على كل الأجهزة — مش محتاج override */
+    .q-header   { padding: 1.2rem 0.5rem 1rem; }
+    .q-choices  { padding: 0 0.5rem 1.2rem; }
+    .pen-toolbar { gap: 5px; padding: .4rem .75rem; }
+    #pt-colors { max-width: 130px; }
+    .pt-color   { width: 19px; height: 19px; }
+    .topbar-row1 .logo { font-size: 1rem; }
+  }
+
+  /* ─── منطقة الطباعة ─── */
+  /* نفس عرض الكارت الثابت 500px — مطابق لعرض الكارت على كل الأجهزة */
+  #print-zone {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    width: 650px; /* DOM width ثابت */
+    visibility: hidden;
+
+    /* light-mode variables بتورث لكل الكروت المستنسخة جوّاه
+       بدون ما نضطر نعمل override لكل لون على حدة */
+    --bg:           #f4f7f6;
+    --surface:      #ffffff;
+    --card:         #ffffff;
+    --border:       #d1d9e6;
+    --teal:         #0c8b87;
+    --teal-dim:     #0c8b8718;
+    --teal-mid:     #0c8b8740;
+    --red:          #d93838;
+    --green:        #2e8c63;
+    --yellow:       #d69100;
+    --text:         #1e2a40;
+    --muted:        #64748b;
+    --pt-bg:        #eaeff5;
+    --hover-border: #4f46e5;
+    --hover-bg:     #4f46e515;
+  }
+
+  @media print {
+    body, html {
+      background: #ffffff !important;
+      color: #000000 !important;
+      height: auto !important;
+      min-height: auto !important;
+      overflow: visible !important;
+    }
+    #upload-screen, #quiz-screen, #toast { display: none !important; }
+    #print-zone {
+      position: relative !important;
+      left: 0 !important;
+      display: block !important;
+      visibility: visible !important;
+      width: 650px !important;
+      margin: 0 auto !important;
+    }
+    /* الأزرار تبقى invisible مش display:none — محافظة على المساحة والمحاذاة */
+    #print-zone .fav-btn,
+    #print-zone .exp-btn,
+    #print-zone .ann-dot  { visibility: hidden !important; }
+    /* الـ disabled buttons تظهر بألوانها الكاملة */
+    #print-zone .choice-btn:disabled { opacity: 1 !important; }
+    /* canvas-container لازم يكون visible مش hidden عشان الـ img تطلع */
+    #print-zone .canvas-container { overflow: visible !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="upload-screen">
+  <button class="icon-btn" id="sync-btn-home" title="Sync between devices">🔄 مزامنة</button>
+  <div class="logo">Quiz<span>Board</span> Pro</div>
+  <p class="tagline">Upload multiple <code>.txt</code> or quiz <code>.pdf</code> files and start practising.</p>
+  <div class="drop-zone" id="drop-zone">
+    <input type="file" id="file-input" accept=".txt,.pdf" multiple>
+    <span class="drop-icon">📄</span>
+    <h2>Drop your .txt / .pdf files here</h2>
+    <p>or click to browse</p>
+  </div>
+  <div style="display:flex; gap:10px;">
+    <button class="demo-btn" id="demo-btn">Try with sample questions</button>
+  </div>
+  <button class="clear-data-btn" id="clear-all-data" style="display: none;">Delete Saved Data</button>
+</div>
+
+<div id="quiz-screen">
+  <div class="topbar">
+    <div class="topbar-row1">
+      <div class="logo" id="home-logo" title="Back to Home">Quiz<span>Board</span></div>
+      <select id="file-select" class="file-select" title="Switch File"></select>
+      <button class="icon-btn" id="add-file-btn"    title="Add more files">➕</button>
+      <button class="icon-btn" id="delete-file-btn" title="Delete current file" style="color:#e05c5c">🗑</button>
+      <input type="file" id="add-file-input" accept=".txt,.pdf" multiple style="display:none">
+      <button class="icon-btn" id="sync-btn" title="Sync between devices">🔄</button>
+      <button class="icon-btn" id="theme-btn" title="Toggle Light/Dark Mode" style="margin-left:auto">☀️</button>
+    </div>
+    
+    <div class="topbar-row2">
+      <button class="tab-btn active" id="tab-all">All</button>
+      <button class="tab-btn"        id="tab-fav">★ Favourites</button>
+      
+      <div style="width: 1px; height: 16px; background: var(--border); margin: 0 4px;"></div>
+      <button class="tab-btn" id="toggle-pen-btn" title="Toggle Pen Tools">✒️ Pen</button>
+
+      <button class="reset-btn" id="reset-btn">↺ Reset File</button>
+      
+      <button class="reset-btn" id="export-pdf-btn" style="display: none; margin-left: 5px; border-color: var(--teal); color: var(--teal);" title="Download Favourites as PDF">📄 Export PDF</button>
+    </div>
+
+    <div class="pen-toolbar" id="pen-toolbar">
+      <span class="pt-label">PEN</span>
+      <button class="pt-btn active-tool" id="pt-draw-btn" title="Draw mode">✏ Draw</button>
+      <button class="pt-btn" id="pt-erase-btn" title="Eraser mode">⌫ Erase</button>
+      <button class="pt-btn" id="pt-smart-btn" title="Draw a circle to select an answer">⭕ Smart Select</button>
+      <button class="pt-btn" id="pt-clear-btn" title="Clear all annotations">🗑 Clear all</button>
+
+      <div class="pt-sep"></div>
+      <span class="pt-label">COLOR</span>
+      <button class="pt-btn red-force-on" id="pt-forcered-btn" title="Force red ink on wrong-answered questions. Click to allow free color choice on them.">🔴 Force on Wrong</button>
+      <div id="pt-colors"></div>
+
+      <div class="pt-sep"></div>
+      <span class="pt-label">SIZE</span>
+      <div id="pt-sizes"></div>
+
+      <div class="pt-preview-wrap"><div class="pt-preview" id="pt-preview"></div></div>
+      <div class="pt-input-badge mouse" id="pt-badge">mouse</div>
+    </div>
+    
+    <div class="progress-bar-wrap" style="display:none"><div class="progress-bar-fill" id="progress-fill"></div></div>
+
+    <div class="stats-bar">
+      <span class="term-bar">[<span id="term-filled"></span><span id="term-empty">░░░░░░░░░░░░░░░░░░░░</span>]</span>
+      <span class="term-frac"><b id="s-answered">0</b>/<b id="s-total">0</b></span>
+      <span class="s-ok">✓ <b id="s-correct">0</b></span>
+      <span class="s-bad">✗ <b id="s-wrong">0</b></span>
+      <span class="s-skip">◌ <b id="s-skip">0</b></span>
+    </div>
+  </div>
+
+  <div id="quiz-scroll-x">
+    <div class="quiz-body" id="quiz-body">
+      <div id="fav-empty-msg"><span>★</span>No favourites yet.<br>Tap ★ on any card or answer incorrectly to save it here.</div>
+    </div>
+    
+    <div id="infinite-loader" class="loader">Loading more questions...</div>
+    <div id="scroll-sentinel" style="height: 10px; width: 100%;"></div>
+  </div>
+
+<div id="sync-modal-overlay" class="sync-overlay" style="display:none;">
+  <div class="sync-box">
+    <h3>🔄 مزامنة بين الأجهزة</h3>
+    <p class="sync-desc">
+      محتاج GitHub Token + Gist ID مرة واحدة على الجهازين. مش محتاج أي سيرفر.
+    </p>
+    <div class="sync-status-line" id="sync-status-line">⚪ مش متصل</div>
+    <input type="password" id="sync-token-input" class="sync-code-input" placeholder="GitHub Token  (ghp_...)" autocomplete="off" autocapitalize="off" style="font-size:.82rem;direction:ltr;text-align:left;">
+    <input type="text" id="sync-gist-input" class="sync-code-input" placeholder="Gist ID  (مثال: a1b2c3d4e5...)" autocomplete="off" autocapitalize="off" style="font-size:.82rem;direction:ltr;text-align:left;">
+    <div class="sync-actions">
+      <button class="sync-action-btn primary" id="sync-create-gist-btn">إنشاء Gist تلقائي</button>
+      <button class="sync-action-btn primary" id="sync-connect-btn">اتصال</button>
+    </div>
+    <div class="sync-actions">
+      <button class="sync-action-btn" id="sync-disconnect-btn">قطع الاتصال</button>
+      <button class="sync-action-btn" id="sync-close-btn">إغلاق</button>
+    </div>
+    <p class="sync-desc" style="margin-top:.7rem;font-size:.75rem;">
+      <a href="https://github.com/settings/tokens/new?scopes=gist&description=QuizBoard+Sync" target="_blank" style="color:var(--teal);">اعمل Token من هنا</a> — اختار Gist scope بس ✓
+    </p>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const DB_NAME  = 'QuizBoardDB';
+const DB_VER   = 1;
+const DB_STORE = 'kv';
+let _idb = null;
+
+function _openDB() {
+  return new Promise((res, rej) => {
+    if (_idb) return res(_idb);
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = e => e.target.result.createObjectStore(DB_STORE);
+    req.onsuccess  = e => { _idb = e.target.result; res(_idb); };
+    req.onerror    = e => rej(e.target.error);
+  });
+}
+function idbGet(key) {
+  return _openDB().then(db => new Promise((res, rej) => {
+    const req = db.transaction(DB_STORE, 'readonly').objectStore(DB_STORE).get(key);
+    req.onsuccess = () => res(req.result ?? null);
+    req.onerror   = e => rej(e.target.error);
+  }));
+}
+function idbSet(key, value) {
+  return _openDB().then(db => new Promise((res, rej) => {
+    const req = db.transaction(DB_STORE, 'readwrite').objectStore(DB_STORE).put(value, key);
+    req.onsuccess = () => res();
+    req.onerror   = e => rej(e.target.error);
+  }));
+}
+function idbDel(key) {
+  return _openDB().then(db => new Promise((res, rej) => {
+    const req = db.transaction(DB_STORE, 'readwrite').objectStore(DB_STORE).delete(key);
+    req.onsuccess = () => res();
+    req.onerror   = e => rej(e.target.error);
+  }));
+}
+
+const PEN = { drawMode: true, eraser: false, smartCircle: false, color: '#0ea5a0', size: 3, isPanelOpen: false, forceRedOnWrong: true };
+const COLORS = [
+  { hex: '#0ea5a0', label: 'Teal' }, { hex: '#e05c5c', label: 'Red' }, { hex: '#f0a500', label: 'Yellow' },
+  { hex: '#4caf87', label: 'Green' }, { hex: '#3b82f6', label: 'Blue' }, { hex: '#ec4899', label: 'Pink' },
+  { hex: '#f97316', label: 'Orange' }, { hex: '#a78bfa', label: 'Purple' }, { hex: '#000000', label: 'Black' }, { hex: '#ffffff', label: 'White' }
+];
+const SIZES = [1, 2, 3, 4, 6, 8, 12, 16, 24];
+
+let filesData = {}; 
+let fileOrder = []; 
+let currentFileId = null;
+let globalAnswers = {}; 
+let globalAnnotations = {}; 
+let globalFavourites = new Set(); 
+let scrollPositions = {}; 
+let fileCounter = 0;
+
+// ── إضافات للمزامنة المقاومة للتعارض (LWW + Tombstones) ──
+let answerTimestamps = {};      // { [globalId]: ts } — آخر وقت اتسجلت فيه إجابة (للحسم عند التعارض)
+let favTimestamps = {};         // { [globalId]: ts } — آخر وقت اتغيّرت فيه حالة المفضلة (إضافة أو إزالة)
+let annotationTombstones = {};  // { [globalId]: ts } — آخر وقت اتمسحت فيه كل رسومات السؤال ده
+let fileTombstones = {};        // { [fileId]: true } — ملفات اتمسحت نهائي، ميرجعوش تاني من جهاز تاني
+let maxSeenTs = Date.now();     // "ساعة منطقية" — أعلى وقت شفناه (محلي أو من جهاز تاني)، بتضمن
+                                 // إن أي حدث جديد محلي يترتب بعد أي حاجة استقبلناها، حتى لو ساعة
+                                 // الجهاز نفسه متأخرة عن الجهاز التاني
+let currentView = 'all'; 
+
+let renderedCounts = {}; 
+const CHUNK_SIZE = 10;
+let isRenderingChunk = false;
+
+let isDrawing = false;
+let lastX = 0, lastY = 0;
+let lastSX = 0, lastSY = 0; // آخر نقطة اتخزنت فعلاً في الـ stroke (للفلترة)
+let activeGlobalId = null; 
+let currentStrokePoints = []; 
+let currentStroke = null;
+let blockCardClick = false;
+
+const STORAGE_KEY = 'QuizBoardApp_Data';
+
+const cardResizeObserver = new ResizeObserver(entries => {
+  for (const entry of entries) {
+    const card = entry.target;
+    const gId  = card.dataset.gid;
+    const cv   = document.getElementById(`cv-${gId}`);
+    if (cv && cv._logW) resizeCanvas(card, cv, gId);
+  }
+});
+
+const lazyCanvasObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    const card = entry.target;
+    const globalId = card.dataset.gid;
+    const container = card.querySelector('.canvas-container');
+    
+    if (entry.isIntersecting) {
+      if (!container.querySelector('canvas')) {
+        mountCanvas(card, container, globalId);
+      }
+    } else {
+      // لا تمسح الـ canvas لو المستخدم بيرسم عليه حالياً
+      if (isDrawing && activeGlobalId === globalId) return;
+      const cv = container.querySelector('canvas');
+      if (cv) { cv.width = 0; cv.height = 0; cv.remove(); }
+    }
+  });
+}, { rootMargin: '600px' }); 
+
+function mountCanvas(card, container, globalId) {
+  const canvas = document.createElement('canvas');
+  canvas.className = 'card-canvas';
+  canvas.id = `cv-${globalId}`;
+  container.appendChild(canvas);
+  resizeCanvas(card, canvas, globalId);
+}
+
+const scrollSentinelObserver = new IntersectionObserver(entries => {
+  if (entries[0].isIntersecting && !isRenderingChunk) {
+    loadMoreCards();
+  }
+}, { rootMargin: '300px' });
+
+function getScrollKey() { return currentView === 'fav' ? 'fav' : currentFileId; }
+
+function saveCurrentScroll() {
+  const key = getScrollKey();
+  if (key) scrollPositions[key] = window.scrollY;
+}
+
+function restoreScroll() {
+  const key = getScrollKey();
+  const pos = scrollPositions[key] || 0;
+  setTimeout(() => window.scrollTo({ top: pos, behavior: 'instant' }), 50);
+}
+
+function fireConfetti(rect) {
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+  const colors = ['#4caf87', '#f0a500', '#0ea5a0', '#e05c5c', '#3b82f6'];
+  for (let i = 0; i < 35; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+    p.style.left = centerX + 'px'; p.style.top = centerY + 'px';
+    const size = Math.random() * 6 + 4;
+    p.style.width = size + 'px'; p.style.height = size + 'px';
+    if (Math.random() > 0.5) p.style.borderRadius = '50%'; 
+    const angle = Math.random() * Math.PI * 2;
+    const distance = Math.random() * 120 + 40; 
+    const tx = Math.cos(angle) * distance; const ty = Math.sin(angle) * distance - 50; 
+    p.style.setProperty('--tx', `${tx}px`); p.style.setProperty('--ty', `${ty}px`); p.style.setProperty('--rot', `${Math.random() * 360}deg`);
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 1400);
+  }
+}
+
+function showToast(msg, ms = 4000) {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._timer); t._timer = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+function saveState() {
+  saveCurrentScroll();
+  const state = {
+    filesData, fileOrder, fileCounter, currentFileId, globalAnswers, globalAnnotations,
+    globalFavourites: Array.from(globalFavourites), scrollPositions, renderedCounts,
+    isLightMode: document.documentElement.classList.contains('light-mode'),
+    smartCircle: PEN.smartCircle, penPanelOpen: PEN.isPanelOpen,
+    penColor: PEN.color, penSize: PEN.size, penEraser: PEN.eraser, penDrawMode: PEN.drawMode,
+    forceRedOnWrong: PEN.forceRedOnWrong,
+    answerTimestamps, favTimestamps, annotationTombstones, fileTombstones, maxSeenTs
+  };
+  document.getElementById('clear-all-data').style.display = fileOrder.length ? 'block' : 'none';
+  idbSet(STORAGE_KEY, state).catch(e => console.warn('IndexedDB error:', e));
+  scheduleSyncBroadcast(); // ابعت آخر تحديث للجهاز التاني لو متصلين
+}
+
+async function loadState() {
+  try {
+    let state = await idbGet(STORAGE_KEY);
+    if (!state) return false;
+
+    filesData = state.filesData || {}; fileOrder = state.fileOrder || [];
+    fileCounter = state.fileCounter || 0; currentFileId = state.currentFileId || null;
+    globalAnswers = state.globalAnswers || {}; scrollPositions = state.scrollPositions || {};
+    renderedCounts = state.renderedCounts || {};
+
+    globalAnnotations = state.globalAnnotations || {};
+    Object.keys(globalAnnotations).forEach(k => { if (!Array.isArray(globalAnnotations[k])) delete globalAnnotations[k]; });
+    globalFavourites = new Set(state.globalFavourites || []);
+
+    answerTimestamps     = state.answerTimestamps || {};
+    favTimestamps        = state.favTimestamps || {};
+    annotationTombstones = state.annotationTombstones || {};
+    fileTombstones       = state.fileTombstones || {};
+    maxSeenTs             = state.maxSeenTs || Date.now();
+
+    if (state.smartCircle !== undefined) PEN.smartCircle = state.smartCircle;
+    if (state.penPanelOpen !== undefined) PEN.isPanelOpen = state.penPanelOpen;
+    if (state.penColor !== undefined) PEN.color = state.penColor;
+    if (state.penSize !== undefined) PEN.size = state.penSize;
+    if (state.penEraser !== undefined) PEN.eraser = state.penEraser;
+    if (state.penDrawMode !== undefined) PEN.drawMode = state.penDrawMode;
+    if (state.forceRedOnWrong !== undefined) PEN.forceRedOnWrong = state.forceRedOnWrong;
+
+    if (state.isLightMode) {
+      document.documentElement.classList.add('light-mode');
+      document.getElementById('theme-btn').textContent = '🌙';
+    }
+
+    if (fileOrder.length > 0) {
+      document.getElementById('clear-all-data').style.display = 'block';
+      const select = document.getElementById('file-select');
+      select.innerHTML = '';
+      fileOrder.forEach(fId => {
+        if (!filesData[fId]) return; // تجاهل أي ID فيه تلف في الـ state
+        const opt = document.createElement('option');
+        opt.value = fId; opt.textContent = filesData[fId].name;
+        select.appendChild(opt);
+      });
+      document.getElementById('upload-screen').style.display = 'none';
+      document.getElementById('quiz-screen').style.display   = 'block';
+      if (!currentFileId || !fileOrder.includes(currentFileId)) currentFileId = fileOrder[0];
+      select.value = currentFileId;
+      
+      initView(currentView === 'all' ? currentFileId : 'fav');
+      return true;
+    }
+    return false;
+  } catch (e) { console.error('loadState error:', e); return false; }
+}
+
+document.getElementById('theme-btn').addEventListener('click', () => {
+  document.documentElement.classList.toggle('light-mode');
+  const isLight = document.documentElement.classList.contains('light-mode');
+  document.getElementById('theme-btn').textContent = isLight ? '🌙' : '☀️';
+  document.querySelectorAll('.card-canvas').forEach(cv => {
+    const gId = cv.id.replace('cv-', '');
+    if (cv._logW && cv._logH) redrawAnnotations(cv, gId, cv._logW, cv._logH);
+  });
+  saveState();
+});
+
+document.getElementById('home-logo').addEventListener('click', () => {
+  document.getElementById('quiz-screen').style.display = 'none';
+  document.getElementById('upload-screen').style.display = 'flex';
+});
+
+document.getElementById('clear-all-data').addEventListener('click', async () => {
+  if (confirm("Are you sure you want to delete all uploaded files, drawings, and answers?")) {
+    // افصل المزامنة الأول — وإلا البيانات هترجع فوراً من الجهاز التاني
+    if (typeof stopSync === 'function') stopSync();
+    await idbDel(SYNC_CODE_KEY).catch(() => {});
+    await idbDel(SYNC_API_KEY).catch(() => {});
+    await idbDel(STORAGE_KEY); location.reload();
+  }
+});
+
+function buildPenToolbar() {
+  const colorWrap = document.getElementById('pt-colors');
+  COLORS.forEach(({ hex, label }) => {
+    const dot = document.createElement('div');
+    dot.className = 'pt-color' + (hex === PEN.color ? ' selected' : '');
+    dot.style.background = hex; dot.title = label;
+    dot.addEventListener('pointerdown', e => {
+      e.stopPropagation(); PEN.color = hex; PEN.eraser = false;
+      colorWrap.querySelectorAll('.pt-color').forEach(d => d.classList.remove('selected'));
+      dot.classList.add('selected');
+      document.getElementById('pt-erase-btn').classList.remove('eraser-on');
+      updatePreview();
+      dot.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      saveState();
+    });
+    colorWrap.appendChild(dot);
+  });
+
+  const sizeWrap = document.getElementById('pt-sizes');
+  SIZES.forEach(s => {
+    const btn = document.createElement('button');
+    btn.className = 'pt-size' + (s === PEN.size ? ' selected' : '');
+    btn.textContent = s + 'px';
+    btn.addEventListener('pointerdown', e => {
+      e.stopPropagation(); PEN.size = s;
+      sizeWrap.querySelectorAll('.pt-size').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected'); updatePreview(); saveState();
+    });
+    sizeWrap.appendChild(btn);
+  });
+
+  document.getElementById('pt-draw-btn').classList.toggle('active-tool', PEN.drawMode);
+  document.getElementById('pt-erase-btn').classList.toggle('eraser-on', PEN.eraser);
+  document.getElementById('pt-smart-btn').classList.toggle('smart-on', PEN.smartCircle);
+  document.getElementById('pt-forcered-btn').classList.toggle('red-force-on', PEN.forceRedOnWrong);
+
+  document.getElementById('pt-forcered-btn').addEventListener('click', () => {
+    PEN.forceRedOnWrong = !PEN.forceRedOnWrong;
+    document.getElementById('pt-forcered-btn').classList.toggle('red-force-on', PEN.forceRedOnWrong);
+    saveState();
+  });
+
+  document.getElementById('pt-draw-btn').addEventListener('click', () => {
+    PEN.drawMode = !PEN.drawMode; PEN.eraser = false;
+    document.getElementById('pt-draw-btn').classList.toggle('active-tool', PEN.drawMode);
+    document.getElementById('pt-erase-btn').classList.remove('eraser-on');
+    updatePreview(); saveState();
+  });
+
+  document.getElementById('pt-erase-btn').addEventListener('click', () => {
+    if (!PEN.drawMode) document.getElementById('pt-draw-btn').click();
+    PEN.eraser = !PEN.eraser;
+    document.getElementById('pt-erase-btn').classList.toggle('eraser-on', PEN.eraser);
+    updatePreview(); saveState();
+  });
+  
+  document.getElementById('pt-smart-btn').addEventListener('click', () => {
+    PEN.smartCircle = !PEN.smartCircle;
+    document.getElementById('pt-smart-btn').classList.toggle('smart-on', PEN.smartCircle);
+    saveState(); 
+  });
+
+  document.getElementById('pt-clear-btn').addEventListener('click', () => {
+    if (!confirm('Clear all annotations on this screen?')) return;
+    document.querySelectorAll('.q-card').forEach(card => {
+      const gId = card.dataset.gid;
+      delete globalAnnotations[gId];
+      annotationTombstones[gId] = nextStrokeTs();
+      const cv = document.getElementById(`cv-${gId}`);
+      if (cv) {
+          const ctx = cv.getContext('2d');
+          ctx.clearRect(0, 0, cv.width, cv.height);
+      }
+      const dot = document.getElementById(`ann-dot-${gId}`);
+      if (dot) dot.classList.remove('visible');
+    });
+    saveState();
+  });
+
+  updatePreview();
+  
+  document.getElementById('toggle-pen-btn').addEventListener('click', () => {
+    PEN.isPanelOpen = !PEN.isPanelOpen; applyPenPanelState(); saveState();
+  });
+}
+
+function applyPenPanelState() {
+  const tb = document.getElementById('pen-toolbar');
+  const btn = document.getElementById('toggle-pen-btn');
+  if (PEN.isPanelOpen) { tb.style.display = 'flex'; btn.classList.add('active'); } 
+  else { tb.style.display = 'none'; btn.classList.remove('active'); }
+}
+
+function updatePreview() {
+  const prev = document.getElementById('pt-preview');
+  const size = PEN.eraser ? Math.min(PEN.size * 3, 30) : PEN.size;
+  const col  = PEN.eraser ? '#e05c5c88' : (PEN.drawMode ? PEN.color : '#7a8ba840');
+  prev.style.width = Math.max(size, 4) + 'px'; prev.style.height = Math.max(size, 4) + 'px'; prev.style.background = col;
+}
+
+function updateBadge(type) {
+  const b = document.getElementById('pt-badge');
+  b.className = 'pt-input-badge ' + type;
+  b.textContent = type === 'pen' ? '✒ S Pen' : type === 'touch' ? '☞ finger' : '⌖ mouse';
+}
+
+function parseQuestions(text) {
+  const result = []; const LABELS = 'abcdefghij';
+  for (const block of text.split(/={3,}/)) {
+    const lines = block.trim().split('\n').map(l => l.trim()).filter(Boolean);
+    if (!lines.length) continue;
+    let exp = '', img = '', qLine = '', pastFirst = false; const optLines = [];
+    for (const line of lines) {
+      if (/^exp:/i.test(line)) { exp = line.replace(/^exp:\s*/i, ''); continue; }
+      if (/^img:/i.test(line)) { img = line.replace(/^img:\s*/i, ''); continue; }
+      if (!pastFirst) { qLine = line; pastFirst = true; continue; }
+      optLines.push(line);
+    }
+    const choices = []; let correct = '';
+    optLines.forEach((opt, idx) => {
+      let t = opt; let isCorrect = false;
+      if (t.endsWith('*')) { isCorrect = true; t = t.slice(0, -1).trim(); }
+      const l = LABELS[idx] ?? String.fromCharCode(97 + idx);
+      choices.push({ l, t });
+      if (isCorrect && !correct) correct = l;
+    });
+    if (qLine && choices.length && correct) result.push({ q: qLine, choices, correct, exp: exp.trim(), img });
+  }
+  return result;
+}
+
+function _clearCards(body) {
+  scrollSentinelObserver.unobserve(document.getElementById('scroll-sentinel'));
+  body.querySelectorAll('.q-card').forEach(c => {
+    cardResizeObserver.unobserve(c);
+    lazyCanvasObserver.unobserve(c);
+    c.remove();
+  });
+}
+
+function initView(viewType, resetScroll = false) {
+  const body = document.getElementById('quiz-body');
+  _clearCards(body);
+  document.getElementById('fav-empty-msg').style.display = 'none';
+  
+  const key = viewType === 'fav' ? 'fav' : currentFileId;
+  if (resetScroll || !renderedCounts[key]) renderedCounts[key] = 0;
+  
+  const targetCount = Math.max(renderedCounts[key], CHUNK_SIZE);
+  renderedCounts[key] = 0; 
+  loadMoreCards(targetCount);
+  
+  if (resetScroll) {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  } else {
+    restoreScroll();
+  }
+  scrollSentinelObserver.observe(document.getElementById('scroll-sentinel'));
+}
+
+function loadMoreCards(amount = CHUNK_SIZE) {
+  isRenderingChunk = true;
+  try {
+  const body = document.getElementById('quiz-body');
+  const loader = document.getElementById('infinite-loader');
+  
+  const key = getScrollKey();
+  const currentCount = renderedCounts[key] || 0;
+  
+  let totalAvailable = 0;
+  let itemsToRender = [];
+
+  if (currentView === 'all' && currentFileId && filesData[currentFileId]) {
+    const questions = filesData[currentFileId].questions;
+    totalAvailable = questions.length;
+    itemsToRender = questions.slice(currentCount, currentCount + amount).map((item, idx) => ({
+      item, fId: currentFileId, qIdx: currentCount + idx
+    }));
+  } else if (currentView === 'fav') {
+    const favArray = Array.from(globalFavourites);
+    totalAvailable = favArray.length;
+    
+    if (totalAvailable === 0 && currentCount === 0) {
+       document.getElementById('fav-empty-msg').style.display = 'block';
+    } else {
+       itemsToRender = favArray.slice(currentCount, currentCount + amount).map(globalId => {
+          const [fId, qIdxStr] = globalId.split('-');
+          return { item: filesData[fId]?.questions[parseInt(qIdxStr)], fId, qIdx: parseInt(qIdxStr) };
+       }).filter(x => x.item);
+    }
+  }
+
+  if (itemsToRender.length > 0) {
+    loader.classList.add('active');
+    
+    const fragment = document.createDocumentFragment();
+    itemsToRender.forEach(({item, fId, qIdx}) => {
+      fragment.appendChild(makeCard(item, fId, qIdx));
+    });
+    
+    body.appendChild(fragment);
+    renderedCounts[key] = currentCount + itemsToRender.length;
+    updateStats();
+  }
+
+  if (renderedCounts[key] >= totalAvailable) {
+    loader.classList.remove('active');
+    scrollSentinelObserver.unobserve(document.getElementById('scroll-sentinel'));
+  } else {
+    setTimeout(() => loader.classList.remove('active'), 300);
+  }
+  } catch (e) {
+    console.error('[loadMoreCards] render error:', e);
+  } finally {
+    isRenderingChunk = false;
+  }
+}
+
+function makeCard(item, fId, qIdx) {
+  const globalId = `${fId}-${qIdx}`;
+  const answered = globalAnswers[globalId];
+  const isCorrect = answered === item.correct;
+  const isFav = globalFavourites.has(globalId);
+
+  const card = document.createElement('div');
+  card.className = 'q-card' + (answered ? (isCorrect ? ' answered-correct' : ' answered-wrong') : '') + (isFav ? ' is-favourite' : '');
+  card.id = `card-${globalId}`;
+  card.dataset.gid = globalId;
+
+  const content = document.createElement('div');
+  content.className = 'q-card-content';
+
+  const header = document.createElement('div'); header.className = 'q-header';
+  const numWrap = document.createElement('div'); numWrap.style.display = 'flex'; numWrap.style.flexDirection = 'column'; numWrap.style.alignItems = 'flex-start'; numWrap.style.flexShrink = '0';
+  const num = document.createElement('div'); num.className = 'q-num'; num.textContent = `Q${qIdx + 1}`;
+  numWrap.appendChild(num);
+
+  const qText = document.createElement('div'); qText.className = 'q-text'; qText.textContent = item.q;
+  const actions = document.createElement('div'); actions.className = 'q-actions';
+
+  const annDot = document.createElement('div'); annDot.className = 'ann-dot' + (globalAnnotations[globalId] ? ' visible' : '');
+  annDot.id = `ann-dot-${globalId}`; annDot.title = 'Has annotation';
+  actions.appendChild(annDot);
+
+  if (item.exp) {
+    const expBtn = document.createElement('button'); expBtn.className = 'exp-btn'; expBtn.textContent = '💡'; expBtn.title = 'Show Explanation';
+    expBtn.addEventListener('pointerdown', e => e.stopPropagation());
+    expBtn.addEventListener('click', (e) => {
+      if (blockCardClick) { e.preventDefault(); return; }
+      const expDiv = card.querySelector('.q-exp');
+      if (expDiv) {
+        expDiv.classList.toggle('force-visible'); expBtn.classList.toggle('active');
+        setTimeout(() => {
+          const cv = document.getElementById(`cv-${globalId}`);
+          if (cv) resizeCanvas(card, cv, globalId);
+        }, 10);
+      }
+    });
+    actions.appendChild(expBtn);
+  }
+
+  const favBtn = document.createElement('button'); favBtn.className = 'fav-btn' + (isFav ? ' active' : '');
+  favBtn.textContent = '★'; favBtn.title = 'Favourite';
+  favBtn.addEventListener('pointerdown', e => e.stopPropagation());
+  favBtn.addEventListener('click', (e) => {
+    if (blockCardClick) { e.preventDefault(); return; }
+    toggleFav(globalId);
+  });
+  actions.appendChild(favBtn);
+  header.appendChild(numWrap); header.appendChild(qText); header.appendChild(actions);
+
+  const choicesDiv = document.createElement('div'); choicesDiv.className = 'q-choices';
+  item.choices.forEach(ch => {
+    const btn = document.createElement('button'); btn.className = 'choice-btn';
+    if (answered) {
+      btn.disabled = true;
+      if (ch.l === item.correct) btn.classList.add('correct');
+      if (ch.l === answered && answered !== item.correct) btn.classList.add('wrong');
+    }
+    const lSpan = document.createElement('span'); lSpan.className = 'cl'; lSpan.textContent = ch.l + '.';
+    const tSpan = document.createElement('span'); tSpan.className = 'c-text'; tSpan.textContent = ch.t;
+    btn.appendChild(lSpan); btn.appendChild(tSpan);
+    btn.addEventListener('click', (e) => {
+      if (blockCardClick) { e.preventDefault(); return; }
+      doAnswer(globalId, ch.l, item.correct);
+    });
+    choicesDiv.appendChild(btn);
+  });
+
+  const expDiv = document.createElement('div'); expDiv.className = 'q-exp' + (answered && !isCorrect ? ' visible' : '');
+  if (item.exp) expDiv.innerHTML = '<strong>Explanation:</strong> ' + escHtml(item.exp);
+
+  content.appendChild(header);
+  if (item.img) { const im = document.createElement('img'); im.className = 'q-img'; im.src = item.img; im.draggable = false; content.appendChild(im); }
+  content.appendChild(choicesDiv);
+  if (item.exp) content.appendChild(expDiv);
+
+  if (currentView === 'fav') {
+    const fileBadge = document.createElement('div'); fileBadge.className = 'q-file-badge';
+    fileBadge.textContent = filesData[fId]?.name ?? fId; content.appendChild(fileBadge);
+  }
+
+  const canvasContainer = document.createElement('div');
+  canvasContainer.className = 'canvas-container';
+
+  card.appendChild(content); 
+  card.appendChild(canvasContainer);
+
+  attachDrawingListeners(card, globalId);
+
+  cardResizeObserver.observe(card);
+  lazyCanvasObserver.observe(card);
+
+  return card;
+}
+
+function checkSmartCircle(points) {
+  if (points.length < 15) return null;
+  const start = points[0], end = points[points.length - 1];
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  points.forEach(p => {
+    if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+  });
+  const width = maxX - minX, height = maxY - minY;
+  // الحد الأدنى نزل من 40 لـ 18px — زرار الاختيار ارتفاعه ~42px لكن دايرة
+  // طبيعية حوالين كلمة أو حرف بس أصغر من كده بكتير، فمكنش لازم تتخطى
+  // ارتفاع الزرار نفسه عشان تتسجل
+  if (width < 18 || height < 18 || width > window.innerWidth * 0.9) return null;
+  const distance = Math.hypot(end.x - start.x, end.y - start.y);
+  if (distance > Math.max(width, height) * 0.45) return null; 
+  return { cx: minX + (width / 2), cy: minY + (height / 2), width };
+}
+
+function resolveStrokeColor(color) {
+  if (color === '#ffffff' || color === '#000000') {
+    return getComputedStyle(document.documentElement).getPropertyValue('--text').trim() || color;
+  }
+  return color;
+}
+
+function redrawAnnotations(canvas, globalId, W, H) {
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, W, H);
+  const strokes = globalAnnotations[globalId];
+  if (!Array.isArray(strokes)) return;
+
+  strokes.forEach(s => {
+    if (!s.points || !s.points.length) return;
+    if (s.points.length === 1) {
+      const p = s.points[0];
+      const r = Math.max((s.eraser ? (s.size || 4) * 5 : (s.size || 4)) / 2, 1);
+      ctx.globalCompositeOperation = s.eraser ? 'destination-out' : 'source-over';
+      ctx.fillStyle = s.eraser ? '#000000' : resolveStrokeColor(s.color);
+      ctx.beginPath(); ctx.arc(p.x * W, p.y * W, r, 0, Math.PI * 2); ctx.fill();
+      return;
+    }
+    ctx.beginPath();
+    if (s.eraser) {
+      ctx.globalCompositeOperation = 'destination-out'; ctx.lineWidth = (s.size || 4) * 5;
+    } else {
+      ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = resolveStrokeColor(s.color); ctx.lineWidth = s.size || 4;
+    }
+    s.points.forEach((p, i) => {
+      const px = p.x * W, py = p.y * W;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+  });
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function resizeCanvas(card, canvas, globalId) {
+  const dpr = window.devicePixelRatio || 1;
+  const W = card.offsetWidth; const H = card.offsetHeight;
+  if (!W || !H) return;
+
+  canvas._logW = W; canvas._logH = H;
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  redrawAnnotations(canvas, globalId, W, H);
+}
+
+function attachDrawingListeners(card, globalId) {
+  // ── كاش محلي لكل card — بيتملى في pointerdown وبيتفضى في endDraw ──
+  let _canvas = null, _ctx = null, _rect = null, _W = 0, _toCanvas = 1;
+  let _rafId   = null;
+  let _pendingSegs = []; // queue للـ segments اللي هترسم في RAF
+
+  card.addEventListener('touchmove', e => {
+    if (isDrawing && activeGlobalId === globalId) e.preventDefault();
+  }, { passive: false });
+
+  card.addEventListener('pointerdown', e => {
+    updateBadge(e.pointerType);
+    if (!PEN.isPanelOpen || e.pointerType === 'touch' || (!PEN.drawMode && !PEN.smartCircle)) return;
+
+    _canvas = document.getElementById(`cv-${globalId}`);
+    if (!_canvas) return;
+
+    _W = _canvas._logW || card.offsetWidth;
+    if (!_W) return;
+
+    // getBoundingClientRect مرة واحدة فقط هنا — مش في كل pointermove
+    _rect = card.getBoundingClientRect();
+    _ctx  = _canvas.getContext('2d');
+
+    // ← استخدم العرض البصري (_rect.width) مش DOM width
+    // عشان لو الكارت متزوم، الإحداثيات تتخزن كنسبة من العرض البصري الفعلي
+    _W = _rect.width || card.offsetWidth;
+
+    // ← نسبة التحويل من viewport pixels → canvas DOM pixels
+    // الـ canvas بيرسم في DOM space (0-650px) لكن الـ pointer events في viewport space (0-393px على التليفون)
+    // لو مفيش zoom: _toCanvas = 1. لو zoom 0.605: _toCanvas = 650/393 = 1.654
+    _toCanvas = (_canvas._logW || card.offsetWidth) / _W;
+
+    e.preventDefault();
+    card.setPointerCapture(e.pointerId);
+
+    isDrawing = true;
+    activeGlobalId = globalId;
+    lastX = e.clientX - _rect.left;
+    lastY = e.clientY - _rect.top;
+    lastSX = lastX; lastSY = lastY;
+
+    // ── لو السؤال اتجاوب غلط والـ toggle شغال، نجبر اللون أحمر (إلا في وضع الممحاة) ──
+    let strokeColor = PEN.color;
+    if (PEN.forceRedOnWrong && !PEN.eraser) {
+      const [fId, qIdxStr] = globalId.split('-');
+      const item = filesData[fId]?.questions[parseInt(qIdxStr)];
+      const ans  = globalAnswers[globalId];
+      if (item && ans && ans !== item.correct) {
+        strokeColor = getComputedStyle(document.documentElement).getPropertyValue('--red').trim() || '#e05c5c';
+      }
+    }
+
+    currentStrokePoints = [{ x: e.clientX, y: e.clientY }];
+    currentStroke = { id: genSyncId(), ts: nextStrokeTs(), color: strokeColor, size: PEN.size, eraser: PEN.eraser, points: [{ x: lastX / _W, y: lastY / _W }] };
+
+    // جهّز إعدادات الـ context مرة واحدة في البداية
+    _ctx.lineJoin = 'round';
+    _ctx.lineCap  = 'round';
+    if (currentStroke.eraser) {
+      _ctx.globalCompositeOperation = 'destination-out';
+      _ctx.lineWidth = PEN.size * 5;
+    } else {
+      _ctx.globalCompositeOperation = 'source-over';
+      _ctx.strokeStyle = resolveStrokeColor(strokeColor);
+      _ctx.lineWidth   = PEN.size;
+    }
+  });
+
+  card.addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch') return;
+
+    // دمجنا الـ listener التاني هنا — badge update لما مش بنرسم
+    if (!isDrawing || activeGlobalId !== globalId) {
+      if (PEN.isPanelOpen) updateBadge(e.pointerType);
+      return;
+    }
+    if (!PEN.isPanelOpen) return;
+
+    e.preventDefault();
+
+    // getCoalescedEvents: بيمسك كل نقاط S Pen الـ 240Hz بين كل frame
+    const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+
+    for (const ev of events) {
+      const x = ev.clientX - _rect.left; // _rect مكاشة — مفيش reflow
+      const y = ev.clientY - _rect.top;
+
+      currentStrokePoints.push({ x: ev.clientX, y: ev.clientY });
+
+      // خزّن نقطة بس لو اتحرك فعلاً (يمنع جمع نقاط متكررة)
+      // الفلترة بالنسبة لآخر نقطة متخزنة (مش آخر event) — عشان الكتابة البطيئة
+      // على 240Hz ما تضيعش نقاطها لأن حركة كل event أقل من 1px
+      const dx = x - lastSX, dy = y - lastSY;
+      if (dx * dx + dy * dy > 1) {
+        currentStroke.points.push({ x: x / _W, y: y / _W });
+        lastSX = x; lastSY = y;
+      }
+
+      // اضغط segment في الـ queue — مقلوب للـ DOM canvas space
+      // (viewport coords × _toCanvas = canvas DOM coords)
+      _pendingSegs.push({ fx: lastX * _toCanvas, fy: lastY * _toCanvas,
+                          tx: x   * _toCanvas, ty: y   * _toCanvas });
+      lastX = x;
+      lastY = y;
+    }
+
+    // RAF: ارسم كل الـ segments المتراكمة في frame واحد
+    if (!_rafId) {
+      _rafId = requestAnimationFrame(() => {
+        _rafId = null;
+        if (!_pendingSegs.length || !_ctx) return;
+
+        // path واحد لكل segments الـ frame = أسرع من beginPath متعددة
+        _ctx.beginPath();
+        _ctx.moveTo(_pendingSegs[0].fx, _pendingSegs[0].fy);
+        for (const seg of _pendingSegs) _ctx.lineTo(seg.tx, seg.ty);
+        _ctx.stroke();
+
+        _pendingSegs = [];
+      });
+    }
+  });
+
+  const endDraw = e => {
+    if (e.pointerType === 'touch') return;
+    if (!isDrawing || activeGlobalId !== globalId) return;
+
+    // ألغي أي RAF معلّق
+    if (_rafId) { cancelAnimationFrame(_rafId); _rafId = null; }
+
+    isDrawing = false;
+    activeGlobalId = null;
+    blockCardClick = true;
+    setTimeout(() => blockCardClick = false, 150);
+
+    if (_ctx) _ctx.globalCompositeOperation = 'source-over';
+
+    // حرر الكاش
+    _canvas = null; _ctx = null; _rect = null; _W = 0; _toCanvas = 1; _pendingSegs = [];
+
+    if (!PEN.isPanelOpen) { currentStroke = null; return; }
+
+    // 1) احفظ الخط الأول في globalAnnotations (قبل أي إعادة رسم)
+    if (currentStroke && currentStroke.points.length >= 1) {
+      if (!Array.isArray(globalAnnotations[globalId])) globalAnnotations[globalId] = [];
+      currentStroke.points = currentStroke.points.map(p => ({
+        x: Math.round(p.x * 10000) / 10000,
+        y: Math.round(p.y * 10000) / 10000
+      }));
+      globalAnnotations[globalId].push(currentStroke);
+      const dot = document.getElementById(`ann-dot-${globalId}`);
+      if (dot) dot.classList.add('visible');
+    }
+    // 2) بعدها فقط نفّذ الدايرة الذكية → doAnswer
+    if (PEN.smartCircle && !PEN.eraser && !globalAnswers[globalId]) {
+      const circleParams = checkSmartCircle(currentStrokePoints);
+      if (circleParams) {
+        const elementBelow = document.elementFromPoint(circleParams.cx, circleParams.cy);
+        if (elementBelow) {
+          const choiceBtn = elementBelow.closest('.choice-btn');
+          if (choiceBtn && !choiceBtn.disabled) {
+            const letterSpan = choiceBtn.querySelector('.cl');
+            if (letterSpan) {
+              const letter = letterSpan.textContent.replace('.', '').trim().toLowerCase();
+              const [fId, qIdxStr] = globalId.split('-');
+              const correctLetter = filesData[fId]?.questions[parseInt(qIdxStr)]?.correct;
+              if (correctLetter) doAnswer(globalId, letter, correctLetter);
+            }
+          }
+        }
+      }
+    }
+
+    currentStroke = null;
+    saveState();
+  };
+
+  card.addEventListener('pointerup',     endDraw);
+  card.addEventListener('pointercancel', endDraw);
+}
+
+function doAnswer(globalId, letter, correctLetter) {
+  if (globalAnswers[globalId]) return;
+  globalAnswers[globalId] = letter;
+  answerTimestamps[globalId] = nextStrokeTs();
+  
+  const ok = letter === correctLetter;
+  const card = document.getElementById(`card-${globalId}`);
+  
+  if (card) {
+    card.classList.toggle('answered-correct', ok);
+    card.classList.toggle('answered-wrong',  !ok);
+    let selectedBtnElement = null;
+
+    card.querySelectorAll('.choice-btn').forEach(btn => {
+      btn.disabled = true;
+      const l = btn.querySelector('.cl').textContent.replace('.','').toLowerCase();
+      if (l === correctLetter) btn.classList.add('correct');
+      if (l === letter && !ok) btn.classList.add('wrong');
+      if (ok && l === letter) selectedBtnElement = btn;
+    });
+
+    if (ok && selectedBtnElement) fireConfetti(selectedBtnElement.getBoundingClientRect());
+    if (!ok) { const exp = card.querySelector('.q-exp'); if (exp) exp.classList.add('visible'); }
+    if (!ok && !globalFavourites.has(globalId)) toggleFav(globalId);
+
+    requestAnimationFrame(() => {
+      const cv = document.getElementById(`cv-${globalId}`);
+      if (cv) resizeCanvas(card, cv, globalId);
+    });
+  }
+  updateStats(); saveState(); 
+}
+
+function toggleFav(globalId) {
+  favTimestamps[globalId] = nextStrokeTs();
+  if (globalFavourites.has(globalId)) { globalFavourites.delete(globalId); } 
+  else { globalFavourites.add(globalId); }
+  
+  const isFav = globalFavourites.has(globalId);
+  const card = document.getElementById(`card-${globalId}`);
+  if (card) {
+    card.classList.toggle('is-favourite', isFav);
+    const btn = card.querySelector('.fav-btn');
+    if (btn) btn.classList.toggle('active', isFav);
+  }
+  
+  // لو في وضع المفضلة وشلّنا السؤال: نشيل الكارت من DOM فوراً
+  if (currentView === 'fav' && !isFav && card) {
+    cardResizeObserver.unobserve(card);
+    lazyCanvasObserver.unobserve(card);
+    card.remove();
+  }
+
+  // نحدّث رسالة "لا يوجد مفضلات" بناءً على الوضع الفعلي
+  if (currentView === 'fav') {
+    document.getElementById('fav-empty-msg').style.display =
+      globalFavourites.size === 0 ? 'block' : 'none';
+  }
+
+  updateStats(); saveState();
+}
+
+function updateStats() {
+  let total = 0, correct = 0, wrong = 0, answeredCount = 0;
+
+  if (currentView === 'all' && currentFileId && filesData[currentFileId]) {
+    const questions = filesData[currentFileId].questions;
+    total = questions.length;
+    questions.forEach((item, idx) => {
+      const gId = `${currentFileId}-${idx}`;
+      const ans = globalAnswers[gId];
+      if (ans) { answeredCount++; if (ans === item.correct) correct++; else wrong++; }
+    });
+  } else if (currentView === 'fav') {
+    total = globalFavourites.size;
+    globalFavourites.forEach(gId => {
+      const ans = globalAnswers[gId];
+      const [fId, qIdxStr] = gId.split('-');
+      const item = filesData[fId]?.questions[parseInt(qIdxStr, 10)];
+      if (ans && item) { answeredCount++; if (ans === item.correct) correct++; else wrong++; }
+    });
+  }
+
+  document.getElementById('s-answered').textContent = answeredCount;
+  document.getElementById('s-total').textContent    = total;
+  document.getElementById('s-correct').textContent  = correct;
+  document.getElementById('s-wrong').textContent    = wrong;
+  document.getElementById('s-skip').textContent     = total - answeredCount;
+
+  const BLOCKS = 20;
+  const filled = total ? Math.round((answeredCount / total) * BLOCKS) : 0;
+  document.getElementById('term-filled').textContent = '█'.repeat(filled);
+  document.getElementById('term-empty').textContent  = '░'.repeat(BLOCKS - filled);
+}
+
+document.getElementById('tab-all').addEventListener('click', () => {
+  if (currentView === 'all') return;
+  saveCurrentScroll(); currentView = 'all';
+  document.getElementById('tab-all').classList.add('active');
+  document.getElementById('tab-fav').classList.remove('active');
+  document.getElementById('file-select').style.display = '';
+  document.getElementById('reset-btn').textContent = '↺ Reset File';
+  document.getElementById('export-pdf-btn').style.display = 'none';
+  initView(currentFileId);
+});
+
+document.getElementById('tab-fav').addEventListener('click', () => {
+  if (currentView === 'fav') return;
+  saveCurrentScroll(); currentView = 'fav';
+  document.getElementById('tab-fav').classList.add('active');
+  document.getElementById('tab-all').classList.remove('active');
+  document.getElementById('file-select').style.display = 'none';
+  document.getElementById('reset-btn').textContent = '↺ Reset Favs';
+  document.getElementById('export-pdf-btn').style.display = 'block';
+  initView('fav');
+});
+
+document.getElementById('reset-btn').addEventListener('click', () => {
+  if (!confirm('Reset answers for this view? (Drawings are kept)')) return;
+  
+  if (currentView === 'all') {
+    const qCount = filesData[currentFileId].questions.length;
+    for(let i=0; i<qCount; i++) delete globalAnswers[`${currentFileId}-${i}`];
+  } else {
+    globalFavourites.forEach(gId => delete globalAnswers[gId]);
+  }
+  
+  document.querySelectorAll('.q-card').forEach(card => {
+    const gId = card.dataset.gid;
+    if (currentView === 'all' && !gId.startsWith(currentFileId+'-')) return;
+    if (currentView === 'fav' && !globalFavourites.has(gId)) return;
+
+    card.classList.remove('answered-correct', 'answered-wrong');
+    card.querySelectorAll('.choice-btn').forEach(btn => {
+      btn.disabled = false; btn.classList.remove('correct', 'wrong');
+    });
+    const exp = card.querySelector('.q-exp');
+    if (exp) exp.classList.remove('visible', 'force-visible');
+    const expBtn = card.querySelector('.exp-btn');
+    if (expBtn) expBtn.classList.remove('active');
+    
+    requestAnimationFrame(() => {
+      const cv = document.getElementById(`cv-${gId}`);
+      if (cv) resizeCanvas(card, cv, gId);
+    });
+  });
+
+  updateStats(); saveState(); 
+});
+
+// ═══════════════════════════════════════════
+//  EXPORT TO PDF — clone-based (v6)
+//  بدل ما نبني كروت من الصفر، بنستنسخ الكروت
+//  الحقيقية عشان يبقى نفس التنسيق بالظبط
+// ═══════════════════════════════════════════
+document.getElementById('export-pdf-btn').addEventListener('click', () => {
+  if (globalFavourites.size === 0) {
+    showToast('⚠️ No favourites to export as PDF!'); return;
+  }
+
+  showToast('⏳ Generating PDF layout...', 2500);
+
+  // نمسح الـ print-zone القديم لو موجود
+  document.getElementById('print-zone')?.remove();
+
+  const printZone = document.createElement('div');
+  printZone.id = 'print-zone';
+
+  // ── القياس الأهم: نقيس عرض كارت حقيقي موجود فعلياً في الشاشة دلوقتي ──
+  // ده بالظبط نفس العرض اللي اتكتبت بيه الـ annotations، لأن المستخدم
+  // كان بيرسم على كروت بنفس العرض ده في نفس الجلسة. الـ 650px كان هاردكود
+  // ومش بيطابق شاشات أصغر (تابلت بورتريه مثلاً)، فكان بيسبب إزاحة في الرسم
+  // كل ما الـ annotation تكون بعيدة عن أعلى الكارت زي حالة الـ explanation.
+  const liveCard = document.querySelector('#quiz-body .q-card');
+  const liveW = liveCard ? liveCard.offsetWidth : 650; // DOM width — لا يتأثر بزوم الـ wrapper
+  printZone.style.width = liveW + 'px';
+
+  document.body.appendChild(printZone);
+
+  const heading = document.createElement('h2');
+  heading.textContent = '★ My Favourites — QuizBoard';
+  heading.style.cssText = 'text-align:center;margin:0 0 1.5rem;font-family:var(--sans);color:var(--text);';
+  printZone.appendChild(heading);
+
+  const favArray  = Array.from(globalFavourites);
+  const canvasJobs = [];   // كل كارت محتاج نرسم فيه annotation
+  const tempCards  = [];   // كروت مؤقتة لو الكارت مش موجود في DOM
+
+  favArray.forEach((globalId, idx) => {
+    const [fId, qIdxStr] = globalId.split('-');
+    const item = filesData[fId]?.questions[parseInt(qIdxStr)];
+    if (!item) return;
+
+    // الكارت الحقيقي — ممكن يكون موجود في DOM أو لأ (لو الـ infinite scroll ما وصلوش)
+    let srcCard  = document.getElementById(`card-${globalId}`);
+    let tempCard = null;
+
+    if (!srcCard) {
+      // نعمل كارت مؤقت بنفس makeCard عشان نستنسخه
+      tempCard = makeCard(item, fId, parseInt(qIdxStr));
+      tempCard.style.cssText = `position:absolute;left:-9999px;top:0;width:${liveW}px;visibility:hidden;`;
+      document.body.appendChild(tempCard);
+      srcCard = tempCard;
+      tempCards.push(tempCard);
+    }
+
+    // ── استنساخ الكارت الحقيقي ──────────────────────────────────────
+    const clone = srcCard.cloneNode(true);
+    clone.id = `pcard-${idx}`;
+    // page-break بين الكروت عشان محتاش يتقسم كارت بين صفحتين
+    clone.style.cssText = 'margin-bottom:24px;page-break-inside:avoid;break-inside:avoid;';
+
+    // فتح الـ explanation في كل الكروت (سواء الـ user فتحها أو لأ)
+    const expDiv = clone.querySelector('.q-exp');
+    if (expDiv) expDiv.classList.add('force-visible');
+
+    // فضّي الـ canvas-container — هنرسم فيه annotation كـ img بعد كده
+    const canvasCont = clone.querySelector('.canvas-container');
+    if (canvasCont) canvasCont.innerHTML = '';
+
+    printZone.appendChild(clone);
+    canvasJobs.push({ clone, globalId });
+  });
+
+  // ── انتظر المتصفح يعمل layout للـ print-zone ──────────────────────
+  setTimeout(() => {
+    // نحذف الكروت المؤقتة بعد ما خلصنا الاستنساخ والـ layout
+    tempCards.forEach(tc => {
+      cardResizeObserver.unobserve(tc);
+      lazyCanvasObserver.unobserve(tc);
+      tc.remove();
+    });
+
+    // ارسم الـ annotations كـ img ثابتة
+    canvasJobs.forEach(({ clone, globalId }) => {
+      const strokes = globalAnnotations[globalId];
+      if (!Array.isArray(strokes) || !strokes.length) return;
+
+      const W = clone.offsetWidth;
+      const H = clone.offsetHeight;
+      if (!W || !H) return;
+
+      const canvas = document.createElement('canvas');
+      const dpr = 2;
+      canvas.width  = W * dpr;
+      canvas.height = H * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.lineJoin = 'round';
+      ctx.lineCap  = 'round';
+      redrawAnnotationsForPrint(canvas, globalId, W, H);
+
+      const dataUrl = canvas.toDataURL('image/png');
+      const img = document.createElement('img');
+      img.style.cssText = `position:absolute;top:0;left:0;width:${W}px;height:${H}px;pointer-events:none;z-index:10;`;
+      img.src = dataUrl;
+
+      const cont = clone.querySelector('.canvas-container');
+      if (cont) cont.appendChild(img);
+    });
+
+    // الطباعة — من غير cleanup فوري بعدها
+    setTimeout(() => {
+      window.print();
+    }, 400);
+
+  }, 350);
+});
+
+function redrawAnnotationsForPrint(canvas, globalId, W, H) {
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, W, H);
+  const strokes = globalAnnotations[globalId];
+  if (!Array.isArray(strokes)) return;
+
+  const printColor = (color) => {
+    if (color === '#ffffff' || color.toLowerCase() === '#e8edf5') return '#000000';
+    return color;
+  };
+
+  strokes.forEach(s => {
+    if (!s.points || !s.points.length) return;
+    if (s.points.length === 1) {
+      const p = s.points[0];
+      const r = Math.max((s.eraser ? (s.size || 4) * 5 : (s.size || 4)) / 2, 1);
+      ctx.globalCompositeOperation = s.eraser ? 'destination-out' : 'source-over';
+      ctx.fillStyle = s.eraser ? '#000000' : printColor(s.color);
+      ctx.beginPath(); ctx.arc(p.x * W, p.y * W, r, 0, Math.PI * 2); ctx.fill();
+      return;
+    }
+    ctx.beginPath();
+    if (s.eraser) {
+      ctx.globalCompositeOperation = 'destination-out'; ctx.lineWidth = (s.size || 4) * 5;
+    } else {
+      ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = printColor(s.color); ctx.lineWidth = s.size || 4;
+    }
+    s.points.forEach((p, i) => {
+      const px = p.x * W, py = p.y * W;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+  });
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function switchFile(fId) {
+  if (currentFileId !== fId) { saveCurrentScroll(); } 
+  currentFileId = fId;
+  document.getElementById('file-select').value = fId;
+  if (currentView === 'all') initView(currentFileId, true);
+  saveState();
+}
+
+// ═══════════════════════════════════════════
+//  DELETE FILE
+// ═══════════════════════════════════════════
+function deleteCurrentFile() {
+  if (!currentFileId) return;
+  const fId   = currentFileId;
+  const fname = filesData[fId]?.name ?? fId;
+
+  if (!confirm(`Delete "${fname}"?\nAll answers and drawings for this file will be removed.`)) return;
+
+  fileTombstones[fId] = true; // علامة دائمة: الملف ده محذوف، ميترجعش لو جه من جهاز تاني
+
+  // ── أزيل من fileOrder ─────────────────────
+  fileOrder = fileOrder.filter(id => id !== fId);
+  delete filesData[fId];
+  delete renderedCounts[fId];
+  delete scrollPositions[fId];
+
+  // ── نظّف الإجابات والرسومات والمفضلة ────────
+  const prefix = fId + '-';
+  Object.keys(globalAnswers).forEach(k => { if (k.startsWith(prefix)) delete globalAnswers[k]; });
+  Object.keys(globalAnnotations).forEach(k => { if (k.startsWith(prefix)) delete globalAnnotations[k]; });
+  Object.keys(answerTimestamps).forEach(k => { if (k.startsWith(prefix)) delete answerTimestamps[k]; });
+  Object.keys(favTimestamps).forEach(k => { if (k.startsWith(prefix)) delete favTimestamps[k]; });
+  globalFavourites.forEach(gId => { if (gId.startsWith(prefix)) globalFavourites.delete(gId); });
+
+  // ── أزيل من الـ select ──────────────────────
+  const select = document.getElementById('file-select');
+  select.querySelector(`option[value="${fId}"]`)?.remove();
+
+  // ── بعد الحذف: انتقل لملف تاني أو ارجع للـ home ──
+  if (fileOrder.length > 0) {
+    currentFileId = null; // force initView to reload
+    switchFile(fileOrder[fileOrder.length - 1]);
+  } else {
+    currentFileId = null;
+    _clearCards(document.getElementById('quiz-body'));
+    document.getElementById('quiz-screen').style.display  = 'none';
+    document.getElementById('upload-screen').style.display = 'flex';
+    document.getElementById('clear-all-data').style.display = 'none';
+  }
+
+  saveState();
+  showToast(`🗑 "${fname}" deleted`);
+}
+
+document.getElementById('delete-file-btn').addEventListener('click', deleteCurrentFile);
+
+document.getElementById('file-select').addEventListener('change', e => { switchFile(e.target.value); });
+
+// ════════════════════════════════════════════════════════════════
+//  PDF → QUIZ TEXT  (Microsoft Forms "Review" PDFs)
+//  الإجابة الصح = دايرة الـ radio المتعبية (shape مش نص) → بنقراها من صورة الصفحة
+// ════════════════════════════════════════════════════════════════
+const PDFJS_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+function loadPdfJs() {
+  if (window.pdfjsLib) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = PDFJS_CDN + 'pdf.min.js';
+    s.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_CDN + 'pdf.worker.min.js'; res(); };
+    s.onerror = () => rej(new Error('Could not load pdf.js (internet needed the first time)'));
+    document.head.appendChild(s);
+  });
+}
+
+async function pdfToQuizText(pdf, makeCanvas, OPS) {
+  const SCALE = 2, AR_GAP = 1.2;
+  const isAr = s => /[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(s);
+  const clean = s => s
+    .replace(/[\p{Extended_Pictographic}\p{Emoji_Modifier}\u200D\uFE0F▼▾]/gu, '')
+    .replace(/\s+/g, ' ').trim();
+  const qs = []; let cur = null;
+
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page = await pdf.getPage(p);
+    const vp = page.getViewport({ scale: SCALE });
+    const cv = makeCanvas(vp.width, vp.height);
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    const img = ctx.getImageData(0, 0, cv.width, cv.height).data;
+
+    // radios: vertical runs of gray pixels in the radio column (x 54-62.5pt)
+    const isGray = i => img[i] < 248 && Math.abs(img[i] - img[i + 1]) < 8 && Math.abs(img[i + 1] - img[i + 2]) < 8;
+    const rowGray = y => {
+      let n = 0;
+      for (let x = Math.round(54 * SCALE); x < Math.round(62.5 * SCALE); x++) if (isGray((y * cv.width + x) * 4)) n++;
+      return n;
+    };
+    const radios = []; let start = -1;
+    for (let y = 0; y <= cv.height; y++) {
+      const on = y < cv.height && rowGray(y) >= 1;
+      if (on && start < 0) start = y;
+      if (!on && start >= 0) {
+        if (y - start >= 14) radios.push({ top: start / SCALE, bottom: y / SCALE, selected: rowGray(Math.round((start + y) / 2)) >= 10 });
+        start = -1;
+      }
+    }
+
+    // figures: exact image boxes from the PDF's operator list (pt, top-origin)
+    const figs = []; const H = page.view[3] - page.view[1];
+    {
+      const ol = await page.getOperatorList(); let m = [1, 0, 0, 1, 0, 0]; const st = [];
+      const mul = (a, c) => [a[0]*c[0]+a[1]*c[2], a[0]*c[1]+a[1]*c[3], a[2]*c[0]+a[3]*c[2], a[2]*c[1]+a[3]*c[3], a[4]*c[0]+a[5]*c[2]+c[4], a[4]*c[1]+a[5]*c[3]+c[5]];
+      ol.fnArray.forEach((fn, k) => {
+        if (fn === OPS.save) st.push(m.slice());
+        else if (fn === OPS.restore) m = st.pop() || [1, 0, 0, 1, 0, 0];
+        else if (fn === OPS.transform) m = mul(ol.argsArray[k], m);
+        else if (fn === OPS.paintImageXObject || fn === OPS.paintInlineImageXObject) {
+          const arg = ol.argsArray[k][0];
+          const xs = [0, 1, 0, 1].map((u, i) => m[0]*u + m[2]*[0, 0, 1, 1][i] + m[4]);
+          const ys = [0, 1, 0, 1].map((u, i) => m[1]*u + m[3]*[0, 0, 1, 1][i] + m[5]);
+          const f = { x0: Math.min(...xs), x1: Math.max(...xs), top: H - Math.max(...ys), bottom: H - Math.min(...ys), name: typeof arg === 'string' ? arg : null, inline: typeof arg === 'string' ? null : arg };
+          if (f.x1 - f.x0 > 30 && f.bottom - f.top > 30) figs.push(f);
+        }
+      });
+    }
+    // the embedded image itself (native size, no cropping)
+    const figToDataURL = async f => {
+      const o = f.inline || await new Promise(res => page.objs.get(f.name, res));
+      const c = makeCanvas(o.width, o.height), cx = c.getContext('2d');
+      cx.fillStyle = '#fff'; cx.fillRect(0, 0, o.width, o.height);
+      if (o.bitmap) cx.drawImage(o.bitmap, 0, 0);
+      else {
+        const n = o.width * o.height, d = o.data, t = makeCanvas(o.width, o.height), tx = t.getContext('2d');
+        const im = tx.createImageData(o.width, o.height), px = im.data, rb = (o.width + 7) >> 3;
+        for (let i = 0; i < n; i++) {
+          let r, g, b, a = 255;
+          if (d.length === n * 4) { r = d[i*4]; g = d[i*4+1]; b = d[i*4+2]; a = d[i*4+3]; }
+          else if (d.length === n * 3) { r = d[i*3]; g = d[i*3+1]; b = d[i*3+2]; }
+          else if (d.length === n) r = g = b = d[i];
+          else { const x = i % o.width, y = (i - x) / o.width; r = g = b = (d[y * rb + (x >> 3)] >> (7 - (x & 7))) & 1 ? 255 : 0; }
+          px[i*4] = r; px[i*4+1] = g; px[i*4+2] = b; px[i*4+3] = a;
+        }
+        tx.putImageData(im, 0, 0); cx.drawImage(t, 0, 0);
+      }
+      return c.toDataURL('image/jpeg', 0.92);
+    };
+
+    // group text items into rows by y
+    const items = (await page.getTextContent()).items.filter(i => i.str.trim());
+    const rows = [];
+    for (const it of items) {
+      const y = vp.height / SCALE - it.transform[5];
+      let row = rows.find(r => Math.abs(r.y - y) < 3);
+      if (!row) rows.push(row = { y, items: [] });
+      row.items.push(it);
+    }
+    rows.sort((a, b) => a.y - b.y);
+
+    for (const r of rows) {
+      const latin = r.items.filter(i => !isAr(i.str)).sort((a, b) => a.transform[4] - b.transform[4]);
+      const arab = r.items.filter(i => isAr(i.str)).sort((a, b) => b.transform[4] - a.transform[4]);   // right → left
+      const text = clean(latin.map(i => i.str).join(' '));
+      let ar = '';
+      arab.forEach((it, k) => {
+        if (k && arab[k - 1].transform[4] - (it.transform[4] + it.width) > AR_GAP) ar += ' ';
+        ar += it.str;
+      });
+      ar = ar.normalize('NFKC').replace(/\s+/g, ' ').trim();
+
+      const rd = radios.find(z => !z.used && r.y >= z.top - 2 && r.y <= z.bottom + 1);
+      if (rd) rd.used = true;
+
+      if (/^(Correct|Incorrect)\s+[\d.]+\s*\/\s*[\d.]+\s+Points/i.test(text)) { cur = { q: '', opts: [], exp: [], img: '', headY: r.y, headPage: p }; qs.push(cur); continue; }
+      if (!cur) continue;
+      if (ar) cur.exp.push(ar);
+      if (!text || text === '*' || text === 'Auto-graded' || /^\d+\s*\/\s*\d+\s*pt$/i.test(text) || (/^\d+$/.test(text) && !rd)) continue;
+
+      if (rd) {
+        if (!cur.opts.length) {
+          const lo = cur.headPage === p ? cur.headY : 0;
+          const mine = figs.filter(f => !f.used && (f.top + f.bottom) / 2 > lo && (f.top + f.bottom) / 2 < rd.top);
+          if (mine.length) {
+            mine.forEach(f => f.used = true);
+            const big = mine.reduce((m, f) => (f.x1 - f.x0) * (f.bottom - f.top) > (m.x1 - m.x0) * (m.bottom - m.top) ? f : m);
+            cur.img = await figToDataURL(big);
+          }
+        }
+        cur.opts.push({ t: text.replace(/^[a-eA-E][.),]\s*/, ''), ok: rd.selected });
+      } else if (cur.opts.length) cur.opts[cur.opts.length - 1].t += ' ' + text;      // wrapped option
+      else { cur.q += (cur.q ? ' ' : '') + text; }
+    }
+  }
+
+  const L = 'abcdefghij';
+  return qs.filter(q => q.q && q.opts.length).map(q =>
+    q.q.replace(/\s*\*$/, '') + '\n' +
+    (q.img ? 'Img: ' + q.img + '\n' : '') +
+    q.opts.map((o, i) => `${L[i]}. ${o.t}${o.ok ? '*' : ''}`).join('\n') + '\n' +
+    (q.exp.length ? 'Exp: ' + q.exp.join(' ') + '\n' : '') +
+    '=====\n'
+  ).join('');
+}
+
+async function readQuizText(file) {
+  if (!/\.pdf$/i.test(file.name)) {
+    return new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = e => res(e.target.result);
+      r.onerror = () => rej(r.error);
+      r.readAsText(file, 'UTF-8');
+    });
+  }
+  showToast('⏳ Reading PDF: ' + file.name, 3000);
+  await loadPdfJs();
+  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const text = await pdfToQuizText(pdf, (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, pdfjsLib.OPS);
+  const total = (text.match(/={5}/g) || []).length, ok = parseQuestions(text).length;
+  if (total && ok < total) showToast('⚠️ ' + (total - ok) + ' question(s) skipped — no marked answer found', 6000);
+  return text;
+}
+
+function processFiles(filesList) {
+  // ─── snapshot الـ length قبل أي async عشان e.target.value='' بيبطل الـ FileList ───
+  const totalFiles = filesList.length;
+  if (!totalFiles) return;
+  const files = Array.from(filesList);   // snapshot File objects كمان
+
+  let filesRead = 0; let addedAny = false; let lastNewFid = null;
+  files.forEach(f => {
+    readQuizText(f).catch(err => { console.error(err); alert('Could not read ' + f.name + '\n' + err.message); return ''; }).then(text => {
+      const parsed = parseQuestions(text);
+      if (parsed.length) {
+        const fId = 'f' + genSyncId(); // ID فريد عالمياً — مش عداد محلي بيتصادم بين الأجهزة
+        filesData[fId] = { name: f.name, questions: parsed };
+        fileOrder.push(fId); addedAny = true; lastNewFid = fId;
+        const opt = document.createElement('option');
+        opt.value = fId; opt.textContent = f.name;
+        document.getElementById('file-select').appendChild(opt);
+      }
+      filesRead++;
+      if (filesRead === totalFiles) {       // ← totalFiles مش filesList.length
+        if (addedAny) {
+          document.getElementById('upload-screen').style.display = 'none';
+          document.getElementById('quiz-screen').style.display   = 'block';
+          if (currentView !== 'all') {
+             saveCurrentScroll(); currentView = 'all';
+             document.getElementById('tab-all').classList.add('active');
+             document.getElementById('tab-fav').classList.remove('active');
+             document.getElementById('file-select').style.display = '';
+             document.getElementById('reset-btn').textContent = '↺ Reset File';
+             document.getElementById('export-pdf-btn').style.display = 'none';
+          }
+          switchFile(lastNewFid); saveState();
+        } else { alert('No valid questions found in the provided files.'); }
+      }
+    });
+  });
+}
+
+document.getElementById('file-input').addEventListener('change', e => { if (e.target.files.length) processFiles(e.target.files); });
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover',  e => { e.preventDefault(); dz.classList.add('over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('over');
+  const files = Array.from(e.dataTransfer.files).filter(f => /\.(txt|pdf)$/i.test(f.name));
+  if (files.length) processFiles(files); else alert('Please drop .txt or .pdf files.');
+});
+document.getElementById('add-file-btn').addEventListener('click', () => { document.getElementById('add-file-input').click(); });
+document.getElementById('add-file-input').addEventListener('change', e => {
+  if (e.target.files.length) processFiles(e.target.files);
+  e.target.value = ''; 
+});
+
+document.getElementById('demo-btn').addEventListener('click', () => {
+  const demoText = `The clinical definition of infertility is the inability to achieve pregnancy after regular unprotected intercourse for a duration of:
+a. 6 months
+b. 12 months*
+c. 18 months
+d. 24 months
+Exp: Infertility is defined as inability to achieve pregnancy after 12 months of regular unprotected intercourse.
+=====
+The percentage of couples expected to conceive within 12 months of regular unprotected intercourse without medical intervention is:
+a. 50%
+b. 70%
+c. 85%*
+d. 95%
+Exp: 85% of couples are expected to achieve pregnancy within 12 months without medical assistance.`;
+  const fId = 'f' + genSyncId();
+  filesData[fId] = { name: 'Demo Questions.txt', questions: parseQuestions(demoText) };
+  fileOrder.push(fId);
+  const opt = document.createElement('option'); opt.value = fId; opt.textContent = 'Demo Questions.txt';
+  document.getElementById('file-select').appendChild(opt);
+  document.getElementById('upload-screen').style.display = 'none';
+  document.getElementById('quiz-screen').style.display = 'block';
+  
+  if (currentView !== 'all') {
+     saveCurrentScroll(); currentView = 'all';
+     document.getElementById('tab-all').classList.add('active');
+     document.getElementById('tab-fav').classList.remove('active');
+     document.getElementById('file-select').style.display = '';
+     document.getElementById('reset-btn').textContent = '↺ Reset File';
+     document.getElementById('export-pdf-btn').style.display = 'none';
+  }
+  switchFile(fId); saveState(); 
+});
+
+// ════════════════════════════════════════════════════════════════
+//  ZOOM MAPPING — تكبير/تصغير الكارت تلقائي حسب عرض الشاشة
+//
+//  quiz-body بتفضل بـ max-width: 600px (مش بتتغير).
+//  الـ zoom بيتطبق على الـ wrapper (#quiz-scroll-x) بس:
+//
+//    شاشة ≥ 650px  → wrapper عادي،  quiz-body 650px عادي
+//    A36 portrait  → wrapper.width=650px, zoom=393/650=0.605 → visual 393px
+//
+//  بكده الكارت دايماً بيترسم بـ 650px DOM (ثابت للإحداثيات)،
+//  والـ zoom بيبقى بصري بحت على التليفون من غير ما نلمس إعدادات الكارت.
+// ════════════════════════════════════════════════════════════════
+function applyQuizBodyZoom() {
+  const wrapper = document.getElementById('quiz-scroll-x');
+  if (!wrapper) return;
+
+  const TARGET_W = 650; // يطابق max-width: 600px في quiz-body
+  const vw = window.innerWidth;
+
+  if (vw < TARGET_W) {
+    // شاشة ضيقة: نجبر الـ wrapper على 650px DOM ثم نزوم بصرياً
+    // عشان quiz-body ترسم بـ 650px (تحقق في الإحداثيات)
+    const zoom = vw / TARGET_W;
+    wrapper.style.width  = TARGET_W + 'px';
+    wrapper.style.zoom   = zoom.toFixed(4);
+  } else {
+    // شاشة واسعة: الـ wrapper عادي، quiz-body 650px عادي
+    wrapper.style.width = '';
+    wrapper.style.zoom  = '';
+  }
+}
+
+window.addEventListener('resize', applyQuizBodyZoom, { passive: true });
+
+function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ════════════════════════════════════════════════════════════════
+//  SYNC — مزامنة بين الأجهزة عن طريق GitHub Gist API
+//  مش محتاج سيرفر ولا deploy — بس GitHub Token + Gist ID
+//  تحطهم في الجهازين وخلاص.
+//
+//  مميزات الحل:
+//  - الجهازين مش لازم يكونوا فاتحين سوا في نفس الوقت
+//  - مفيش تعقيد في الاتصال
+// ════════════════════════════════════════════════════════════════
+
+const SYNC_CODE_KEY  = 'QuizBoardApp_SyncCode';   // gist ID
+const SYNC_API_KEY   = 'QuizBoardApp_SyncApiBase'; // GitHub token
+const GIST_FILENAME  = 'quizboard_sync.json';
+const SYNC_POLL_MS   = 15000;
+
+let syncToken = null;   // GitHub PAT
+let syncGistId = null;  // Gist ID
+let syncCode = null;    // alias → syncGistId (بيستخدمه الكود القديم المشترك)
+let syncPollTimer = null;
+let syncInFlight = false;
+let _syncBroadcastTimer = null;
+
+function genSyncId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+// ── ساعة منطقية هجينة (Hybrid Logical Clock) ──────────────────────
+// بدل ما نعتمد على Date.now() الخام لترتيب الأحداث (لو ساعة جهاز
+// متأخرة عن التاني، أحداث جديدة ممكن تتسجل بـ ts أصغر من أحداث قديمة
+// استقبلناها من الجهاز التاني، فيتقلب الترتيب). nextStrokeTs() دايماً
+// بترجع رقم أكبر من أي ts شفناه قبل كده (محلي أو وارد من المزامنة)،
+// فأي حدث جديد بعد ما نستقبل تحديث من الجهاز التاني هيترتب صح بعده.
+function nextStrokeTs() {
+  const phys = Date.now();
+  maxSeenTs = Math.max(maxSeenTs, phys) + 1;
+  return maxSeenTs;
+}
+function observeRemoteTs(ts) {
+  if (typeof ts === 'number' && ts > maxSeenTs) maxSeenTs = ts;
+}
+
+// كود قصير وسهل تكتبه على الجهاز التاني (8 حروف/أرقام، من غير حروف ملخبطة زي 0/O)
+function genSyncCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 8; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
+}
+
+function buildSyncPayload() {
+  // المفضلة بتتبعت كسجل لكل عنصر (حالته + آخر وقت اتغيّر فيه) مش مجرد
+  // قائمة، عشان نقدر نفرّق بين "لسه ما اتلمستش" و"اتشالت من المفضلة فعلاً"
+  const favIds = new Set([...Object.keys(favTimestamps), ...globalFavourites]);
+  const favState = {};
+  favIds.forEach(id => { favState[id] = { fav: globalFavourites.has(id), ts: favTimestamps[id] || 0 }; });
+
+  return {
+    filesData, fileOrder, fileCounter, fileTombstones,
+    globalAnswers, answerTimestamps,
+    globalAnnotations, annotationTombstones,
+    favState
+  };
+}
+
+// دمج بيانات جاية من الجهاز التاني — بيحترم الحذف (tombstones) ويحسم
+// التعارضات بالـ "آخر تعديل بيكسب" (LWW) بدل ما يكون مجرد اتحاد أعمى
+function mergeSyncPayload(remote) {
+  if (!remote || typeof remote !== 'object') return false;
+  let changed = false;
+
+  // ── 0) الملفات المحذوفة نهائياً (blacklist دائم) — أول حاجة بنطبقها ──
+  Object.keys(remote.fileTombstones || {}).forEach(fid => {
+    if (!fileTombstones[fid]) {
+      fileTombstones[fid] = true;
+      changed = true;
+      if (filesData[fid]) delete filesData[fid];
+      if (fileOrder.includes(fid)) fileOrder = fileOrder.filter(id => id !== fid);
+      // نظّف المفضلة والـ timestamps للملف المحذوف عبر المزامنة
+      const _prefix = fid + '-';
+      globalFavourites.forEach(gId => {
+        if (gId.startsWith(_prefix)) { globalFavourites.delete(gId); delete favTimestamps[gId]; }
+      });
+    }
+  });
+
+  // ── 1) الملفات: اتحاد، إلا اللي في الـ blacklist ──
+  Object.keys(remote.filesData || {}).forEach(fid => {
+    if (fileTombstones[fid]) return; // اتمسح قبل كده على أي جهاز، متضافش تاني
+    if (!filesData[fid]) { filesData[fid] = remote.filesData[fid]; changed = true; }
+  });
+  (remote.fileOrder || []).forEach(fid => {
+    if (fileTombstones[fid]) return;
+    if (!fileOrder.includes(fid)) { fileOrder.push(fid); changed = true; }
+  });
+  if ((remote.fileCounter || 0) > fileCounter) fileCounter = remote.fileCounter;
+
+  // ── 2) الإجابات: Last-Writer-Wins بالـ timestamp عند التعارض ──
+  Object.keys(remote.globalAnswers || {}).forEach(k => {
+    if (fileTombstones[k.split('-')[0]]) return;
+    const remoteTs = (remote.answerTimestamps && remote.answerTimestamps[k]) || 0;
+    observeRemoteTs(remoteTs);
+    const localTs = answerTimestamps[k] || 0;
+    if (globalAnswers[k] === undefined) {
+      globalAnswers[k] = remote.globalAnswers[k];
+      answerTimestamps[k] = remoteTs;
+      changed = true;
+    } else if (globalAnswers[k] !== remote.globalAnswers[k] && remoteTs > localTs) {
+      // الاتنين جاوبوا إجابات مختلفة على نفس السؤال قبل أول مزامنة —
+      // اللي اتسجل بعد كده (بالساعة المنطقية) هو اللي بيكسب
+      globalAnswers[k] = remote.globalAnswers[k];
+      answerTimestamps[k] = remoteTs;
+      changed = true;
+    }
+  });
+
+  // ── 3) المفضلة: LWW على مستوى كل عنصر (بيحترم الإزالة مش بس الإضافة) ──
+  Object.entries(remote.favState || {}).forEach(([id, rec]) => {
+    if (!rec) return;
+    if (fileTombstones[id.split('-')[0]]) return;
+    observeRemoteTs(rec.ts || 0);
+    const localTs = favTimestamps[id] || 0;
+    if ((rec.ts || 0) > localTs) {
+      const wasFav = globalFavourites.has(id);
+      if (rec.fav) globalFavourites.add(id); else globalFavourites.delete(id);
+      favTimestamps[id] = rec.ts;
+      if (wasFav !== rec.fav) changed = true;
+    }
+  });
+
+  // ── 4) tombstones الرسومات: لو جهاز عمل "مسح كل الرسومات" على سؤال،
+  //      امسح أي خط محلي أقدم من وقت المسح ده ──
+  Object.keys(remote.annotationTombstones || {}).forEach(gid => {
+    const remoteTs = remote.annotationTombstones[gid];
+    observeRemoteTs(remoteTs);
+    const localTs = annotationTombstones[gid] || 0;
+    if (remoteTs > localTs) {
+      annotationTombstones[gid] = remoteTs;
+      if (Array.isArray(globalAnnotations[gid])) {
+        const before = globalAnnotations[gid].length;
+        globalAnnotations[gid] = globalAnnotations[gid].filter(s => (s.ts || 0) > remoteTs);
+        if (!globalAnnotations[gid].length) delete globalAnnotations[gid];
+        if (before !== (globalAnnotations[gid] ? globalAnnotations[gid].length : 0)) changed = true;
+      }
+      changed = true;
+    }
+  });
+
+  // ── 5) الرسومات: دمج كل خط بمعرف فريد، إلا لو اتمسح بعد ما اترسم
+  //      (يعني الـ ts بتاعه أقدم من آخر "مسح كل شيء" مسجل للسؤال ده) ──
+  Object.keys(remote.globalAnnotations || {}).forEach(gid => {
+    if (fileTombstones[gid.split('-')[0]]) return;
+    const remoteStrokes = remote.globalAnnotations[gid];
+    if (!Array.isArray(remoteStrokes)) return;
+    const tombstoneTs = annotationTombstones[gid] || 0;
+    if (!Array.isArray(globalAnnotations[gid])) globalAnnotations[gid] = [];
+    const localIds = new Set(globalAnnotations[gid].map(s => s && s.id).filter(Boolean));
+    remoteStrokes.forEach(s => {
+      if (!s || !s.id) return;
+      observeRemoteTs(s.ts || 0);
+      if ((s.ts || 0) <= tombstoneTs) return; // اتمسح بعد ما اترسم — تجاهل
+      if (!localIds.has(s.id)) {
+        globalAnnotations[gid].push(s);
+        localIds.add(s.id);
+        changed = true;
+      }
+    });
+    if (Array.isArray(globalAnnotations[gid])) {
+      globalAnnotations[gid].sort((a, b) => (a.ts || 0) - (b.ts || 0));
+      if (!globalAnnotations[gid].length) delete globalAnnotations[gid];
+    }
+  });
+
+  return changed;
+}
+
+function applyMergedStateToUI() {
+  // لو الملف اللي كنا واقفين عليه اتمسح من جهاز تاني، انتقل لملف تاني أو ارجع للهوم
+  if (currentFileId && !filesData[currentFileId]) {
+    currentFileId = fileOrder.length ? fileOrder[0] : null;
+  }
+
+  // أول مرة بييجي فيها ملفات من الجهاز التاني ولسه مفيش ملف شغال محلياً
+  if (!currentFileId && fileOrder.length) {
+    currentFileId = fileOrder[0];
+  }
+
+  if (fileOrder.length) {
+    document.getElementById('upload-screen').style.display = 'none';
+    document.getElementById('quiz-screen').style.display = 'block';
+
+    const select = document.getElementById('file-select');
+    const existing = new Set([...select.options].map(o => o.value));
+
+    // أضف أي ملف جديد لسه مش في القائمة
+    fileOrder.forEach(fId => {
+      if (!existing.has(fId) && filesData[fId]) {
+        const opt = document.createElement('option');
+        opt.value = fId; opt.textContent = filesData[fId].name;
+        select.appendChild(opt);
+      }
+    });
+    // شيل أي option لملف اتمسح من جهاز تاني (ده اللي كان السبب في ظهور
+    // ملف فاضي في القائمة بعد الحذف من جهاز تاني)
+    [...select.options].forEach(opt => {
+      if (!fileOrder.includes(opt.value)) opt.remove();
+    });
+
+    select.value = currentFileId;
+  } else {
+    // مفيش ملفات خالص (كلها اتمسحت) — ارجع لشاشة الرفع
+    document.getElementById('quiz-screen').style.display = 'none';
+    document.getElementById('upload-screen').style.display = 'flex';
+  }
+  initView(currentView === 'all' ? currentFileId : 'fav');
+  saveState();
+}
+
+function updateSyncIndicator(status) {
+  const btns = [document.getElementById('sync-btn'), document.getElementById('sync-btn-home')].filter(Boolean);
+  btns.forEach(btn => {
+    btn.classList.remove('sync-paired', 'sync-live');
+    if (status === 'live')       { btn.classList.add('sync-live');   btn.title = 'متصل ومتزامن'; }
+    if (status === 'connecting') { btn.classList.add('sync-paired'); btn.title = 'بيحاول يتصل بالسيرفر'; }
+    if (status === 'off')        { btn.title = 'مزامنة بين الأجهزة'; }
+  });
+
+  const line = document.getElementById('sync-status-line');
+  if (!line) return;
+  if (status === 'live')          line.textContent = '🟢 متصل ومتزامن مع السيرفر';
+  else if (status === 'connecting') line.textContent = '🟡 بيحاول يتصل...';
+  else if (status === 'off')        line.textContent = '⚪ مش متصل';
+  else if (status === 'error')      line.textContent = '🔴 فيه مشكلة في الاتصال بالسيرفر — تأكد من الرابط والنت';
+}
+
+// بتتنادى من saveState() — تبعت آخر نسخة من البيانات للسيرفر (debounced)
+function scheduleSyncBroadcast() {
+  if (!syncToken || !syncGistId) return;
+  clearTimeout(_syncBroadcastTimer);
+  _syncBroadcastTimer = setTimeout(() => { syncPushPull(); }, 1500);
+}
+
+function stopSync() {
+  if (syncPollTimer) clearInterval(syncPollTimer);
+  syncPollTimer = null;
+  syncToken = null; syncGistId = null; syncCode = null;
+  updateSyncIndicator('off');
+}
+
+function gistHeaders() {
+  return {
+    'Authorization': `Bearer ${syncToken}`,
+    'Accept': 'application/vnd.github+json',
+    'Content-Type': 'application/json',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+}
+
+async function syncPushPull() {
+  if (!syncToken || !syncGistId || syncInFlight) return;
+  syncInFlight = true;
+  try {
+    const getRes = await fetch(`https://api.github.com/gists/${syncGistId}`, { headers: gistHeaders() });
+    if (!getRes.ok) throw new Error('GET gist failed: ' + getRes.status);
+    const gist = await getRes.json();
+    const raw = gist.files?.[GIST_FILENAME]?.content || '{}';
+    const remote = JSON.parse(raw);
+
+    const filesBefore = fileOrder.length;
+    const changed = mergeSyncPayload(remote);
+    if (changed) {
+      const newFiles = fileOrder.length - filesBefore;
+      applyMergedStateToUI();
+      if (newFiles > 0) showToast(`📥 وصل ${newFiles} ملف من الجهاز التاني`);
+      else showToast('🔄 اتحدثت بيانات من الجهاز التاني');
+    }
+
+    const putRes = await fetch(`https://api.github.com/gists/${syncGistId}`, {
+      method: 'PATCH',
+      headers: gistHeaders(),
+      body: JSON.stringify({ files: { [GIST_FILENAME]: { content: JSON.stringify(buildSyncPayload()) } } }),
+    });
+    if (!putRes.ok) throw new Error('PATCH gist failed: ' + putRes.status);
+    updateSyncIndicator('live');
+  } catch (e) {
+    console.warn('sync error', e);
+    updateSyncIndicator('error');
+  } finally {
+    syncInFlight = false;
+  }
+}
+
+async function createGist(token) {
+  const res = await fetch('https://api.github.com/gists', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Accept': 'application/vnd.github+json',
+      'Content-Type': 'application/json',
+      'X-GitHub-Api-Version': '2022-11-28',
+    },
+    body: JSON.stringify({
+      description: 'QuizBoard Sync Data',
+      public: false,
+      files: { [GIST_FILENAME]: { content: '{}' } }
+    }),
+  });
+  if (!res.ok) throw new Error('Create gist failed: ' + res.status);
+  const data = await res.json();
+  return data.id;
+}
+
+function startSync(token, gistId) {
+  if (!token || !gistId) return;
+  stopSync();
+  syncToken = token.trim();
+  syncGistId = gistId.trim();
+  syncCode = syncGistId;
+  idbSet(SYNC_API_KEY, syncToken).catch(() => {});
+  idbSet(SYNC_CODE_KEY, syncGistId).catch(() => {});
+  updateSyncIndicator('connecting');
+  syncPushPull();
+  syncPollTimer = setInterval(syncPushPull, SYNC_POLL_MS);
+}
+
+function openSyncModal() {
+  document.getElementById('sync-token-input').value = syncToken || '';
+  document.getElementById('sync-gist-input').value = syncGistId || '';
+  updateSyncIndicator(syncToken && syncGistId ? 'connecting' : 'off');
+  document.getElementById('sync-modal-overlay').style.display = 'flex';
+}
+function closeSyncModal() {
+  document.getElementById('sync-modal-overlay').style.display = 'none';
+}
+
+document.getElementById('sync-btn').addEventListener('click', openSyncModal);
+document.getElementById('sync-btn-home').addEventListener('click', openSyncModal);
+document.getElementById('sync-close-btn').addEventListener('click', closeSyncModal);
+document.getElementById('sync-modal-overlay').addEventListener('click', e => {
+  if (e.target.id === 'sync-modal-overlay') closeSyncModal();
+});
+document.getElementById('sync-create-gist-btn').addEventListener('click', async () => {
+  const token = document.getElementById('sync-token-input').value.trim();
+  if (!token) { showToast('⚠️ حط الـ GitHub Token الأول'); return; }
+  showToast('⏳ بيعمل Gist جديد...');
+  try {
+    const gistId = await createGist(token);
+    document.getElementById('sync-gist-input').value = gistId;
+    startSync(token, gistId);
+    showToast('✅ تم إنشاء الـ Gist — انسخ الـ ID للجهاز التاني');
+  } catch (e) {
+    showToast('❌ فشل إنشاء الـ Gist — تأكد من الـ Token وصلاحية gist');
+    console.error(e);
+  }
+});
+document.getElementById('sync-connect-btn').addEventListener('click', () => {
+  const token = document.getElementById('sync-token-input').value.trim();
+  const gistId = document.getElementById('sync-gist-input').value.trim();
+  if (!token) { showToast('⚠️ حط الـ GitHub Token'); return; }
+  if (!gistId) { showToast('⚠️ حط الـ Gist ID'); return; }
+  startSync(token, gistId);
+  showToast('⏳ بنتصل بالـ Gist...');
+  closeSyncModal();
+});
+document.getElementById('sync-disconnect-btn').addEventListener('click', () => {
+  stopSync();
+  idbDel(SYNC_CODE_KEY).catch(() => {});
+  idbDel(SYNC_API_KEY).catch(() => {});
+  document.getElementById('sync-token-input').value = '';
+  document.getElementById('sync-gist-input').value = '';
+  showToast('🔌 اتقطع الاتصال');
+});
+
+(async () => {
+  try {
+    await loadState();
+    buildPenToolbar();
+    applyPenPanelState();
+    applyQuizBodyZoom();
+    const [savedToken, savedGistId] = await Promise.all([
+      idbGet(SYNC_API_KEY).catch(() => null),
+      idbGet(SYNC_CODE_KEY).catch(() => null),
+    ]);
+    if (savedToken && savedGistId) startSync(savedToken, savedGistId);
+  } finally {
+    document.documentElement.classList.remove('app-loading');
+  }
+})();
+
+</script>
+</body>
+</html>

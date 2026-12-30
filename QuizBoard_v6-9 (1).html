@@ -1,0 +1,2397 @@
+<!DOCTYPE html>
+<html lang="en" class="app-loading">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuizBoard Pro v6.3</title>
+<style>
+  :root {
+    --bg:       #161a20;
+    --surface:  #252b35;
+    --card:     #1e232b;
+    --border:   #343c49;
+    --teal:     #7ba3e0;
+    --teal-dim: #7ba3e01a;
+    --teal-mid: #7ba3e040;
+    --red:      #d9807a;
+    --green:    #79b78f;
+    --yellow:   #d3aa5c;
+    --text:     #d6d9de;
+    --muted:    #8f98a7;
+    --pt-bg:    #1b2027;
+
+    --hover-border: #8b8fd6;
+    --hover-bg:     #8b8fd618;
+
+    --mono: 'Courier New', Courier, monospace;
+    --sans: 'Segoe UI', system-ui, sans-serif;
+  }
+
+  :root.light-mode {
+    --bg:       #f3ecdd;
+    --surface:  #f6f0e2;
+    --card:     #faf5e9;
+    --border:   #ddd2bb;
+    --teal:     #1e4b8f;
+    --teal-dim: #1e4b8f14;
+    --teal-mid: #1e4b8f40;
+    --red:      #ad443d;
+    --green:    #3a7650;
+    --yellow:   #966000;
+    --text:     #3b352b;
+    --muted:    #71665a;
+    --pt-bg:    #ede4d1;
+
+    --hover-border: #5b55b5;
+    --hover-bg:     #5b55b514;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { color-scheme: dark; overflow-x: clip; /* يمنع horizontal scroll لما الـ zoom wrapper بيتجاوز الـ viewport */ }
+  html.light-mode { color-scheme: light; }
+  html.app-loading body { visibility: hidden; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; transition: background .3s, color .3s; font-size: 14px; }
+
+  /* ─── UPLOAD ─── */
+  #upload-screen {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; min-height: 100vh; padding: 2rem; gap: 2rem;
+    position: relative;
+  }
+  #data-btn-home {
+    position: absolute; top: 1.2rem; right: 1.2rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: .5rem .8rem; font-size: 1.1rem;
+  }
+  .logo { font-family: var(--mono); font-size: 2.2rem; font-weight: bold; color: var(--teal); letter-spacing: -1px; }
+  .logo span { color: var(--text); }
+  .tagline { color: var(--muted); font-size: 0.95rem; text-align: center; max-width: 340px; }
+  .drop-zone {
+    border: 2px dashed var(--border); border-radius: 16px; width: 100%; max-width: 420px;
+    padding: 3rem 2rem; text-align: center; cursor: pointer;
+    transition: border-color .2s, background .2s; position: relative;
+  }
+  .drop-zone:hover, .drop-zone.over { border-color: var(--teal); background: var(--teal-dim); }
+  .drop-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .drop-icon { font-size: 3rem; margin-bottom: 1rem; display: block; }
+  .drop-zone h2 { font-size: 1.1rem; margin-bottom: .4rem; }
+  .drop-zone p  { color: var(--muted); font-size: .85rem; }
+  .demo-btn, .clear-data-btn {
+    background: none; border: 1px solid var(--border); color: var(--muted);
+    padding: .5rem 1.2rem; border-radius: 8px; cursor: pointer; font-size: .85rem;
+    transition: all .2s;
+  }
+  .demo-btn:hover { color: var(--teal); border-color: var(--teal); }
+  .clear-data-btn { color: var(--red); margin-top: 1rem; }
+  .clear-data-btn:hover { background: var(--red); color: white; }
+
+  /* ─── TOAST ─── */
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(100px);
+    background: var(--card); border: 1px solid var(--red); color: var(--text);
+    padding: .65rem 1.3rem; border-radius: 10px; font-size: .85rem;
+    box-shadow: 0 8px 24px #00000060; z-index: 1000;
+    opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none;
+    max-width: 90%; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ─── DATA (EXPORT / IMPORT) MODAL ─── */
+  .data-overlay {
+    position: fixed; inset: 0; background: #00000080; z-index: 2000;
+    display: flex; align-items: center; justify-content: center; padding: 1.2rem;
+  }
+  .data-box {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 1.4rem; max-width: 380px; width: 100%; font-family: var(--sans);
+    box-shadow: 0 20px 60px #00000050;
+  }
+  .data-box h3 { margin: 0 0 .6rem; color: var(--text); font-size: 1.05rem; }
+  .data-desc { color: var(--muted); font-size: .85rem; line-height: 1.7; margin: 0 0 .9rem; }
+  .data-actions { display: flex; gap: .5rem; margin-bottom: .5rem; }
+  .data-action-btn {
+    flex: 1; padding: .6rem .6rem; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font-family: var(--sans); font-size: .82rem;
+    cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  .data-action-btn.primary { border-color: var(--teal); color: var(--teal); }
+  .data-action-btn.danger  { border-color: var(--red);  color: var(--red); }
+  .data-action-btn:hover { background: var(--hover-bg); }
+
+  /* ─── QUIZ SCREEN ─── */
+  #quiz-screen { display: none; }
+
+  /* ─── TOPBAR ─── */
+  .topbar { position: sticky; top: 0; z-index: 300; background: var(--bg); }
+  .topbar-row1 { display: flex; align-items: center; gap: .5rem; padding: .65rem 1.25rem .3rem; flex-wrap: wrap; }
+  .topbar-row2 { display: flex; align-items: center; gap: .5rem; padding: 0.3rem 1.25rem .65rem; }
+  .topbar .logo { font-size: 1.15rem; margin-right: auto; cursor: pointer; }
+
+  .file-select {
+    background: var(--surface); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: .3rem .5rem; font-family: var(--sans); font-size: .85rem;
+    max-width: 140px; text-overflow: ellipsis; outline: none; cursor: pointer;
+  }
+
+  .tab-btn {
+    background: none; border: none; color: var(--muted); font-family: var(--sans);
+    font-size: .88rem; padding: .35rem .8rem; border-radius: 8px; cursor: pointer;
+    transition: color .2s, background .2s;
+  }
+  .tab-btn.active, .tab-btn:hover { color: var(--teal); background: var(--teal-dim); }
+
+  .icon-btn {
+    background: none; border: none; color: var(--muted); font-size: 1.05rem;
+    cursor: pointer; padding: .35rem; border-radius: 8px; transition: color .2s;
+  }
+  .icon-btn:hover { color: var(--teal); }
+
+  .reset-btn {
+    background: none; border: 1px solid var(--border); color: var(--muted);
+    border-radius: 8px; padding: .3rem .7rem; font-size: .8rem; cursor: pointer;
+    transition: color .2s, border-color .2s; margin-left: auto;
+  }
+  .reset-btn:hover { color: var(--red); border-color: var(--red); }
+
+  /* ── PEN TOOLBAR ── */
+  .pen-toolbar {
+    display: none; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: .45rem 1.25rem .5rem; border-top: 1px solid var(--border);
+    background: var(--pt-bg); transition: background .3s;
+  }
+  .pt-label { font-size: .72rem; color: var(--muted); font-family: var(--mono); letter-spacing: .04em; white-space: nowrap; margin-right: 2px; }
+  .pt-sep { width: 1px; height: 20px; background: var(--border); flex-shrink: 0; }
+
+  .pt-color {
+    width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; cursor: pointer;
+    transition: border-color .15s, transform .15s; flex-shrink: 0; scroll-snap-align: center;
+  }
+  .pt-color:hover { transform: scale(1.15); }
+  .pt-color.selected { box-shadow: 0 0 0 2px var(--muted); border-color: var(--bg); }
+
+  .pt-size, .pt-btn {
+    background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 7px; padding: 3px 10px; font-size: .76rem; cursor: pointer;
+    transition: color .15s, border-color .15s, background .15s; white-space: nowrap;
+  }
+  .pt-size { padding: 2px 8px; }
+  .pt-size:hover, .pt-size.selected { color: var(--teal); border-color: var(--teal); background: var(--teal-dim); }
+  .pt-btn:hover { color: var(--text); border-color: var(--muted); }
+  .pt-btn.active-tool { color: var(--teal); border-color: var(--teal); background: var(--teal-dim); }
+  .pt-btn.eraser-on   { color: var(--red);  border-color: var(--red); }
+  .pt-btn.smart-on    { color: var(--yellow); border-color: var(--yellow); background: #f0a50015; }
+  .pt-btn.red-force-on { color: var(--red); border-color: var(--red); background: #e05c5c15; }
+
+  .pt-preview-wrap { display: flex; align-items: center; margin-left: 2px; }
+  .pt-preview {
+    border-radius: 50%; background: #fff; transition: width .15s, height .15s, background .15s;
+    pointer-events: none; border: 1px solid var(--border);
+  }
+
+  .pt-input-badge {
+    margin-left: auto; font-size: .7rem; font-family: var(--mono);
+    padding: 2px 8px; border-radius: 20px; border: 1px solid var(--border); color: var(--muted);
+    white-space: nowrap; transition: color .2s, border-color .2s, background .2s;
+  }
+  .pt-input-badge.pen   { color: var(--teal);   border-color: var(--teal);   background: var(--teal-dim); }
+  .pt-input-badge.touch { color: var(--yellow); border-color: var(--yellow); background: #f0a50015; }
+  .pt-input-badge.mouse { color: var(--muted);  border-color: var(--border); background: transparent; }
+
+  /* ─── TERMINAL PROGRESS BAR ─── */
+  .stats-bar {
+    display: flex; align-items: center; gap: .75rem;
+    padding: .45rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono); font-size: .8rem;
+    color: var(--muted); overflow-x: auto; scrollbar-width: none;
+    white-space: nowrap;
+  }
+  .stats-bar::-webkit-scrollbar { display: none; }
+  .term-bar   { letter-spacing: -1.5px; flex-shrink: 0; }
+  #term-filled { color: var(--teal); }
+  #term-empty  { color: var(--border); }
+  .term-frac   { color: var(--text); padding-left: .2rem; }
+  .term-frac b { color: inherit; font-weight: 700; }
+  .stats-bar .s-ok   { color: var(--green); }
+  .stats-bar .s-bad  { color: var(--red);   }
+  .stats-bar .s-skip { color: var(--yellow); }
+
+  /* ─── QUIZ BODY ─── */
+  /* الـ wrapper بيمنع horizontal overflow قبل ما الـ zoom يتطبق —
+     بعدين JS بيحسب الـ zoom الصح لكل شاشة */
+  #quiz-scroll-x {
+    overflow-x: hidden;
+  }
+
+  .quiz-body {
+    max-width: 650px; margin: 0 auto; padding: 2.5rem 1.4rem 5rem; 
+    display: flex; flex-direction: column; gap: 2rem; 
+  }
+  #fav-empty-msg { display: none; text-align: center; padding: 4rem 2rem; color: var(--muted); }
+  #fav-empty-msg span { font-size: 2.5rem; display: block; margin-bottom: 1rem; color: var(--yellow); }
+
+  /* ─── CARD ─── */
+  .q-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden;
+    transition: border-color .2s, background .3s; position: relative;
+  }
+  .q-card.answered-correct { border-color: var(--green); }
+  .q-card.answered-wrong   { border-color: var(--red);   }
+  .q-card.is-favourite     { box-shadow: 0 0 0 1px var(--yellow); }
+
+  .q-card-content { position: relative; z-index: 1; }
+
+  .q-header { display: flex; align-items: flex-start; gap: 1rem; padding: 1.5rem 1.4rem 1.2rem; }
+  .q-num {
+    font-family: var(--mono); font-size: .73rem; color: var(--teal);
+    background: var(--teal-dim); padding: .15rem .5rem; border-radius: 5px;
+    white-space: nowrap; margin-top: 2px; flex-shrink: 0;
+  }
+  
+  /* شريط معلومات المحفوظات — بيتحط برا الكارت فمحتوى السؤال مبيتزحزحش */
+  .q-card-wrap { display: flex; flex-direction: column; gap: .45rem; }
+  .q-file-tag {
+    display: flex; align-items: center; gap: .4rem; padding: 0 .3rem;
+    font-family: var(--sans); font-size: .72rem; color: var(--muted);
+    white-space: nowrap; overflow: hidden;
+  }
+  .q-file-tag .tag-name { overflow: hidden; text-overflow: ellipsis; color: var(--teal); }
+  .q-file-tag .tag-q { font-family: var(--mono); flex-shrink: 0; }
+
+  .q-text { font-size: 1rem; line-height: 1.65; flex: 1; }
+  .q-actions { display: flex; align-items: center; gap: .5rem; flex-shrink: 0; margin-top: 1px; }
+
+  .q-img { display:block; max-width:100%; max-height:340px; margin:.6rem auto .2rem; border-radius:8px; background:#fff; pointer-events:none; user-select:none; -webkit-user-drag:none; }
+  .fav-btn, .exp-btn {
+    background: none; border: none; font-size: 1.1rem; cursor: pointer;
+    color: var(--muted); transition: color .15s, transform .15s; padding: 2px; z-index: 10; position: relative;
+  }
+  .fav-btn:hover, .exp-btn:hover { transform: scale(1.2); }
+  .fav-btn.active  { color: var(--yellow); }
+  .exp-btn.active  { color: var(--teal); }
+
+  .ann-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); opacity: 0; transition: opacity .2s; flex-shrink: 0; }
+  .ann-dot.visible { opacity: 1; }
+
+  .q-choices { display: flex; flex-direction: column; gap: .5rem; padding: 0 1.4rem 1.5rem; }
+  .choice-btn {
+    background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    border-radius: 10px; padding: .7rem 1rem; text-align: left; cursor: pointer;
+    font-family: var(--sans); font-size: .95rem; display: flex; align-items: center; gap: .7rem;
+    transition: border-color .15s, background .15s; position: relative; z-index: 2; 
+  }
+  .choice-btn:hover:not(:disabled) { border-color: var(--hover-border); background: var(--hover-bg); }
+  .choice-btn:disabled { cursor: default; }
+  .choice-btn .cl     { font-family: var(--mono); font-size: .8rem; color: var(--muted); min-width: 18px; pointer-events: none; }
+  .choice-btn .c-text { pointer-events: none; } /* يمنع تداخل العناصر الداخلية مع Smart Circle */
+  .choice-btn.correct { border-color: var(--green); background: color-mix(in srgb, var(--green) 13%, transparent); }
+  .choice-btn.correct .cl { color: var(--green); }
+  .choice-btn.wrong   { border-color: var(--red);   background: color-mix(in srgb, var(--red) 11%, transparent); }
+  .choice-btn.wrong .cl   { color: var(--red); }
+
+  .q-exp {
+    display: none; background: var(--teal-dim); border-top: 1px solid var(--teal-mid);
+    padding: .85rem 1.4rem; font-size: .88rem; color: var(--text); line-height: 1.6;
+  }
+  .q-exp.visible, .q-exp.force-visible { display: block; }
+  .q-exp strong  { color: var(--teal); }
+
+  /* ─── CANVAS OVERLAY ─── */
+  .canvas-container { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 50; pointer-events: none; border-radius: 16px; overflow: hidden; }
+  .card-canvas { width: 100%; height: 100%; display: block; }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .choice-btn.just-correct { animation: softGlow 1s ease-out; }
+  @keyframes softGlow {
+    0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 55%, transparent); }
+    100% { box-shadow: 0 0 0 9px transparent; }
+  }
+
+  .loader { display: none; text-align: center; padding: 2rem; color: var(--muted); font-size: 0.9rem; }
+  .loader.active { display: block; }
+
+  @media (max-width: 520px) {
+    /* .quiz-body: عرضها ثابت 390px على كل الأجهزة — مش محتاج override */
+    .q-header   { padding: 1.2rem 0.5rem 1rem; }
+    .q-choices  { padding: 0 0.5rem 1.2rem; }
+    .topbar-row1 .logo { font-size: 1rem; }
+  }
+
+  /* ─── منطقة الطباعة ─── */
+  /* نفس عرض الكارت الثابت 500px — مطابق لعرض الكارت على كل الأجهزة */
+  #print-zone {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    width: 650px; /* DOM width ثابت */
+    visibility: hidden;
+
+    /* light-mode variables بتورث لكل الكروت المستنسخة جوّاه
+       بدون ما نضطر نعمل override لكل لون على حدة */
+    --bg:           #f4f7f6;
+    --surface:      #ffffff;
+    --card:         #ffffff;
+    --border:       #d1d9e6;
+    --teal:         #1e4b8f;
+    --teal-dim:     #1e4b8f18;
+    --teal-mid:     #1e4b8f40;
+    --red:          #d93838;
+    --green:        #2e8c63;
+    --yellow:       #d69100;
+    --text:         #1e2a40;
+    --muted:        #64748b;
+    --pt-bg:        #eaeff5;
+    --hover-border: #4f46e5;
+    --hover-bg:     #4f46e515;
+  }
+
+  @media print {
+    body, html {
+      background: #ffffff !important;
+      color: #000000 !important;
+      height: auto !important;
+      min-height: auto !important;
+      overflow: visible !important;
+    }
+    #upload-screen, #quiz-screen, #toast { display: none !important; }
+    #print-zone {
+      position: relative !important;
+      left: 0 !important;
+      display: block !important;
+      visibility: visible !important;
+      width: 650px !important;
+      margin: 0 auto !important;
+    }
+    /* الأزرار تبقى invisible مش display:none — محافظة على المساحة والمحاذاة */
+    #print-zone .fav-btn,
+    #print-zone .exp-btn,
+    #print-zone .ann-dot  { visibility: hidden !important; }
+    /* الـ disabled buttons تظهر بألوانها الكاملة */
+    #print-zone .choice-btn:disabled { opacity: 1 !important; }
+    /* canvas-container لازم يكون visible مش hidden عشان الـ img تطلع */
+    #print-zone .canvas-container { overflow: visible !important; }
+  }
+
+  /* ═══ v6.3 — comfort & touch ═══ */
+  .topbar { transition: transform .25s ease; }
+  .topbar.bar-hidden { transform: translateY(-101%); }
+  .topbar-row1 { flex-wrap: nowrap; }
+  .topbar .file-select { max-width: 260px; min-width: 0; min-height: 44px; font-size: .95rem; }
+  .spacer { margin-left: auto; }
+  .topbar .icon-btn, .topbar .tab-btn { min-height: 44px; min-width: 44px; }
+  .topbar .tab-btn { font-size: .95rem; }
+  .zoom-group { display: flex; align-items: center; flex-shrink: 0; }
+  .zoom-group .icon-btn { font-size: .95rem; font-weight: 600; }
+  #zoom-label { font-size: .75rem; color: var(--muted); min-width: 40px; text-align: center; }
+  #export-pdf-btn { margin-left: auto; min-height: 40px; }
+  .menu {
+    display: none; position: absolute; right: 1rem; top: 3.6rem; z-index: 400; min-width: 220px; padding: .4rem;
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 32px #00000050;
+  }
+  .menu.open { display: block; }
+  .menu button {
+    display: block; width: 100%; min-height: 48px; padding: 0 .9rem; margin: 0; text-align: left;
+    background: none; border: none; border-radius: 8px; color: var(--text); font: inherit; font-size: .95rem; cursor: pointer;
+  }
+  .menu button:active { background: var(--teal-dim); }
+  .menu #delete-file-btn { color: var(--red); border-top: 1px solid var(--border); border-radius: 0 0 8px 8px; }
+
+  /* bigger touch areas without changing the card layout (keeps drawings aligned) */
+  .fav-btn::after, .exp-btn::after { content: ''; position: absolute; inset: -11px -4px; }
+  .fav-btn::after { right: -14px; }
+  .exp-btn::after { left: -12px; }
+  .q-exp .exp-ar { display: block; direction: rtl; text-align: right; font-size: .95rem; line-height: 1.8; }
+
+  /* ── floating pen rail ── */
+  .pen-toolbar {
+    display: none; position: fixed; z-index: 350; right: 10px; top: 50%; transform: translateY(-50%);
+    flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 4px; padding: 6px;
+    max-height: calc(100vh - 16px); background: var(--card); border: 1px solid var(--border);
+    border-radius: 18px; box-shadow: 0 8px 28px #00000040;
+  }
+  .pen-toolbar.left { right: auto; left: 10px; }
+  .pen-toolbar.bottom {
+    top: auto; bottom: 8px; left: 50%; right: auto; transform: translateX(-50%);
+    flex-direction: row; flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100vw - 12px);
+  }
+  .pen-toolbar .pt-btn {
+    width: 52px; height: 52px; padding: 2px; border-radius: 12px; border-color: transparent; background: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 1.15rem; line-height: 1.1;
+  }
+  .pen-toolbar .pt-btn small { font-size: .62rem; margin-top: 2px; }
+  .pen-toolbar .pt-btn.active-tool { border-color: var(--teal); }
+  .pen-toolbar .pt-btn.eraser-on    { border-color: var(--red); }
+  .pen-toolbar .pt-btn.smart-on     { border-color: var(--yellow); }
+  .pen-toolbar .pt-btn.red-force-on { border-color: var(--red); }
+  #pt-swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); display: block; }
+  .pt-pop {
+    display: none; position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%);
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 10px;
+    box-shadow: 0 8px 28px #00000050;
+  }
+  .pt-pop.open { display: block; }
+  .pen-toolbar.left .pt-pop { right: auto; left: calc(100% + 8px); }
+  .pen-toolbar.bottom .pt-pop { top: auto; bottom: calc(100% + 8px); right: auto; left: 50%; transform: translateX(-50%); }
+  #pt-colors { display: grid; grid-template-columns: repeat(5, 40px); gap: 8px; }
+  .pt-color { width: 40px; height: 40px; }
+  #pt-sizes { display: grid; grid-template-columns: repeat(3, 56px); gap: 6px; }
+  .pt-size { min-height: 44px; font-size: .85rem; }
+  .pt-preview-wrap { justify-content: center; width: 34px; height: 34px; margin: 0; }
+  .pt-input-badge { margin: 0; font-size: .8rem; padding: 1px 8px; }
+
+  #next-btn {
+    position: fixed; z-index: 340; bottom: 14px; left: 14px; min-height: 48px; padding: 0 18px;
+    border-radius: 24px; border: 1px solid var(--teal-mid); background: var(--card); color: var(--teal);
+    font: 600 .95rem var(--sans); box-shadow: 0 6px 20px #00000040; cursor: pointer;
+  }
+  #next-btn.right { left: auto; right: 14px; }
+  @media (max-width: 480px) {
+    .pen-toolbar .pt-btn { width: 40px; height: 46px; }
+    .pen-toolbar.bottom { gap: 1px; padding: 4px; flex-wrap: nowrap; }
+    .pen-toolbar .pt-btn small { font-size: .52rem; white-space: nowrap; }
+    .pt-input-badge { display: none; }
+  }
+  @media (max-width: 649px) { .zoom-group, .topbar .logo { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .topbar { transition: none; } .choice-btn.just-correct { animation: none; } }
+</style>
+</head>
+<body>
+
+<div id="upload-screen">
+  <button class="icon-btn" id="data-btn-home" title="Export / Import data">💾 بيانات</button>
+  <div class="logo">Quiz<span>Board</span> Pro</div>
+  <p class="tagline">Upload multiple <code>.txt</code> or quiz <code>.pdf</code> files and start practising.</p>
+  <div class="drop-zone" id="drop-zone">
+    <input type="file" id="file-input" accept=".txt,.pdf" multiple>
+    <span class="drop-icon">📄</span>
+    <h2>Drop your .txt / .pdf files here</h2>
+    <p>or click to browse</p>
+  </div>
+  <div style="display:flex; gap:10px;">
+    <button class="demo-btn" id="demo-btn">Try with sample questions</button>
+  </div>
+  <button class="clear-data-btn" id="clear-all-data" style="display: none;">Delete Saved Data</button>
+</div>
+
+<div id="quiz-screen">
+  <div class="topbar">
+    <div class="topbar-row1">
+      <div class="logo" id="home-logo" title="Back to Home">Quiz<span>Board</span></div>
+      <select id="file-select" class="file-select" title="Switch File"></select>
+      <button class="icon-btn" id="add-file-btn" title="Add more files">➕</button>
+      <input type="file" id="add-file-input" accept=".txt,.pdf" multiple style="display:none">
+      <span class="spacer"></span>
+      <div class="zoom-group">
+        <button class="icon-btn" id="zoom-out-btn" title="Smaller">A−</button>
+        <span id="zoom-label"></span>
+        <button class="icon-btn" id="zoom-in-btn" title="Bigger">A+</button>
+      </div>
+      <button class="icon-btn" id="theme-btn" title="Dim / Paper theme">☀️</button>
+      <button class="icon-btn" id="menu-btn" title="More">⋯</button>
+    </div>
+    <div class="menu" id="menu">
+      <button id="data-btn">💾 Export / Import</button>
+      <button id="reset-btn">↺ Reset File</button>
+      <button id="delete-file-btn">🗑 Delete this file</button>
+    </div>
+
+    <div class="topbar-row2">
+      <button class="tab-btn active" id="tab-all">All</button>
+      <button class="tab-btn"        id="tab-fav">★ Favourites</button>
+      <div style="width: 1px; height: 16px; background: var(--border); margin: 0 4px;"></div>
+      <button class="tab-btn" id="toggle-pen-btn" title="Toggle Pen Tools">✒️ Pen</button>
+      <button class="reset-btn" id="export-pdf-btn" style="display: none; border-color: var(--teal); color: var(--teal);" title="Download Favourites as PDF">📄 Export PDF</button>
+    </div>
+
+    <div class="progress-bar-wrap" style="display:none"><div class="progress-bar-fill" id="progress-fill"></div></div>
+
+    <div class="stats-bar">
+      <span class="term-bar">[<span id="term-filled"></span><span id="term-empty">░░░░░░░░░░░░░░░░░░░░</span>]</span>
+      <span class="term-frac"><b id="s-answered">0</b>/<b id="s-total">0</b></span>
+      <span class="s-ok">✓ <b id="s-correct">0</b></span>
+      <span class="s-bad">✗ <b id="s-wrong">0</b></span>
+      <span class="s-skip">◌ <b id="s-skip">0</b></span>
+    </div>
+  </div>
+
+  <div class="pen-toolbar" id="pen-toolbar">
+    <button class="pt-btn active-tool" id="pt-draw-btn" title="Draw mode">✏️<small>Draw</small></button>
+    <button class="pt-btn" id="pt-erase-btn" title="Eraser mode">⌫<small>Erase</small></button>
+    <button class="pt-btn" id="pt-smart-btn" title="Draw a circle to select an answer">⭕<small>Select</small></button>
+    <button class="pt-btn" id="pt-color-btn" title="Colour"><span id="pt-swatch"></span><small>Color</small></button>
+    <button class="pt-btn" id="pt-size-btn" title="Pen size"><span class="pt-preview-wrap"><span class="pt-preview" id="pt-preview"></span></span><small>Size</small></button>
+    <button class="pt-btn red-force-on" id="pt-forcered-btn" title="Force red ink on wrong-answered questions">🔴<small>On wrong</small></button>
+    <button class="pt-btn" id="pt-clear-btn" title="Clear all annotations">🧹<small>Clear</small></button>
+    <button class="pt-btn" id="pt-side-btn" title="Move to the other side">⇄<small>Side</small></button>
+    <div class="pt-input-badge mouse" id="pt-badge">⌖</div>
+    <div class="pt-pop" id="pop-color"><div id="pt-colors"></div></div>
+    <div class="pt-pop" id="pop-size"><div id="pt-sizes"></div></div>
+  </div>
+  <button id="next-btn" title="Jump to the next unanswered question">Next ↓</button>
+
+  <div id="quiz-scroll-x">
+    <div class="quiz-body" id="quiz-body">
+      <div id="fav-empty-msg"><span>★</span>No favourites yet.<br>Tap ★ on any card or answer incorrectly to save it here.</div>
+    </div>
+    
+    <div id="infinite-loader" class="loader">Loading more questions...</div>
+    <div id="scroll-sentinel" style="height: 10px; width: 100%;"></div>
+  </div>
+
+</div><!-- /#quiz-screen -->
+
+<div id="data-modal-overlay" class="data-overlay" style="display:none;">
+  <div class="data-box">
+    <h3>💾 تصدير واستيراد البيانات</h3>
+    <p class="data-desc">
+      التصدير بيحفظ ملفاتك وإجاباتك ورسوماتك ومفضلتك في ملف JSON واحد.<br>
+      <b>دمج</b>: بيضيف الملف على اللي عندك. &nbsp; <b>استبدال</b>: بيمسح اللي عندك ويحط الملف مكانه.
+    </p>
+    <div class="data-actions">
+      <button class="data-action-btn primary" id="export-data-btn">⬇️ تصدير</button>
+    </div>
+    <div class="data-actions">
+      <button class="data-action-btn primary" id="import-merge-btn">⬆️ استيراد + دمج</button>
+      <button class="data-action-btn danger"  id="import-replace-btn">⬆️ استيراد + استبدال</button>
+    </div>
+    <div class="data-actions">
+      <button class="data-action-btn" id="data-close-btn">إغلاق</button>
+    </div>
+    <input type="file" id="import-data-input" accept=".json,application/json" style="display:none">
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const DB_NAME  = 'QuizBoardDB';
+const DB_VER   = 1;
+const DB_STORE = 'kv';
+let _idb = null;
+
+function _openDB() {
+  return new Promise((res, rej) => {
+    if (_idb) return res(_idb);
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = e => e.target.result.createObjectStore(DB_STORE);
+    req.onsuccess  = e => { _idb = e.target.result; res(_idb); };
+    req.onerror    = e => rej(e.target.error);
+  });
+}
+function idbGet(key) {
+  return _openDB().then(db => new Promise((res, rej) => {
+    const req = db.transaction(DB_STORE, 'readonly').objectStore(DB_STORE).get(key);
+    req.onsuccess = () => res(req.result ?? null);
+    req.onerror   = e => rej(e.target.error);
+  }));
+}
+function idbSet(key, value) {
+  return _openDB().then(db => new Promise((res, rej) => {
+    const req = db.transaction(DB_STORE, 'readwrite').objectStore(DB_STORE).put(value, key);
+    req.onsuccess = () => res();
+    req.onerror   = e => rej(e.target.error);
+  }));
+}
+function idbDel(key) {
+  return _openDB().then(db => new Promise((res, rej) => {
+    const req = db.transaction(DB_STORE, 'readwrite').objectStore(DB_STORE).delete(key);
+    req.onsuccess = () => res();
+    req.onerror   = e => rej(e.target.error);
+  }));
+}
+
+const PEN = { drawMode: true, eraser: false, smartCircle: false, color: '#2f6fd0', size: 3, isPanelOpen: false, forceRedOnWrong: true };
+const COLORS = [
+  { hex: '#2f6fd0', label: 'Dark blue' }, { hex: '#e05c5c', label: 'Red' }, { hex: '#f0a500', label: 'Yellow' },
+  { hex: '#4caf87', label: 'Green' }, { hex: '#3b82f6', label: 'Blue' }, { hex: '#ec4899', label: 'Pink' },
+  { hex: '#f97316', label: 'Orange' }, { hex: '#a78bfa', label: 'Purple' }, { hex: '#000000', label: 'Black' }, { hex: '#ffffff', label: 'White' }
+];
+const SIZES = [1, 2, 3, 4, 6, 8, 12, 16, 24];
+
+let filesData = {}; 
+let fileOrder = []; 
+let currentFileId = null;
+let globalAnswers = {}; 
+let globalAnnotations = {}; 
+let globalFavourites = new Set(); 
+let scrollPositions = {}; 
+let fileCounter = 0;
+
+// ── إضافات للمزامنة المقاومة للتعارض (LWW + Tombstones) ──
+let answerTimestamps = {};      // { [globalId]: ts } — آخر وقت اتسجلت فيه إجابة (للحسم عند التعارض)
+let favTimestamps = {};         // { [globalId]: ts } — آخر وقت اتغيّرت فيه حالة المفضلة (إضافة أو إزالة)
+let annotationTombstones = {};  // { [globalId]: ts } — آخر وقت اتمسحت فيه كل رسومات السؤال ده
+let fileTombstones = {};        // { [fileId]: true } — ملفات اتمسحت نهائي، ميرجعوش تاني من جهاز تاني
+let maxSeenTs = Date.now();     // "ساعة منطقية" — أعلى وقت شفناه (محلي أو من جهاز تاني)، بتضمن
+                                 // إن أي حدث جديد محلي يترتب بعد أي حاجة استقبلناها، حتى لو ساعة
+                                 // الجهاز نفسه متأخرة عن الجهاز التاني
+let currentView = 'all'; 
+const UI = { scale: 1.3, penSide: 'right' };
+let currentZoom = 1;
+
+let renderedCounts = {}; 
+const CHUNK_SIZE = 10;
+let isRenderingChunk = false;
+
+let isDrawing = false;
+let lastX = 0, lastY = 0;
+let lastSX = 0, lastSY = 0; // آخر نقطة اتخزنت فعلاً في الـ stroke (للفلترة)
+let activeGlobalId = null; 
+let currentStrokePoints = []; 
+let currentStroke = null;
+let blockCardClick = false;
+
+const STORAGE_KEY = 'QuizBoardApp_Data';
+
+const cardResizeObserver = new ResizeObserver(entries => {
+  for (const entry of entries) {
+    const card = entry.target;
+    const gId  = card.dataset.gid;
+    const cv   = document.getElementById(`cv-${gId}`);
+    if (cv && cv._logW) resizeCanvas(card, cv, gId);
+  }
+});
+
+const lazyCanvasObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    const card = entry.target;
+    const globalId = card.dataset.gid;
+    const container = card.querySelector('.canvas-container');
+    
+    if (entry.isIntersecting) {
+      if (!container.querySelector('canvas')) {
+        mountCanvas(card, container, globalId);
+      }
+    } else {
+      // لا تمسح الـ canvas لو المستخدم بيرسم عليه حالياً
+      if (isDrawing && activeGlobalId === globalId) return;
+      const cv = container.querySelector('canvas');
+      if (cv) { cv.width = 0; cv.height = 0; cv.remove(); }
+    }
+  });
+}, { rootMargin: '600px' }); 
+
+function mountCanvas(card, container, globalId) {
+  const canvas = document.createElement('canvas');
+  canvas.className = 'card-canvas';
+  canvas.id = `cv-${globalId}`;
+  container.appendChild(canvas);
+  resizeCanvas(card, canvas, globalId);
+}
+
+const scrollSentinelObserver = new IntersectionObserver(entries => {
+  if (entries[0].isIntersecting && !isRenderingChunk) {
+    loadMoreCards();
+  }
+}, { rootMargin: '300px' });
+
+function getScrollKey() { return currentView === 'fav' ? 'fav' : currentFileId; }
+
+function saveCurrentScroll() {
+  const key = getScrollKey();
+  if (key) scrollPositions[key] = window.scrollY;
+}
+
+function restoreScroll() {
+  const key = getScrollKey();
+  const pos = scrollPositions[key] || 0;
+  setTimeout(() => window.scrollTo({ top: pos, behavior: 'instant' }), 50);
+}
+
+function showToast(msg, ms = 4000) {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._timer); t._timer = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+function saveState() {
+  saveCurrentScroll();
+  const state = {
+    filesData, fileOrder, fileCounter, currentFileId, globalAnswers, globalAnnotations,
+    globalFavourites: Array.from(globalFavourites), scrollPositions, renderedCounts,
+    isLightMode: document.documentElement.classList.contains('light-mode'),
+    smartCircle: PEN.smartCircle, penPanelOpen: PEN.isPanelOpen,
+    penColor: PEN.color, penSize: PEN.size, penEraser: PEN.eraser, penDrawMode: PEN.drawMode,
+    forceRedOnWrong: PEN.forceRedOnWrong,
+    uiScale: UI.scale, penSide: UI.penSide, scrollZoom: currentZoom,
+    answerTimestamps, favTimestamps, annotationTombstones, fileTombstones, maxSeenTs
+  };
+  document.getElementById('clear-all-data').style.display = fileOrder.length ? 'block' : 'none';
+  idbSet(STORAGE_KEY, state).catch(e => console.warn('IndexedDB error:', e));
+}
+
+async function loadState() {
+  try {
+    let state = await idbGet(STORAGE_KEY);
+    if (!state) return false;
+
+    filesData = state.filesData || {}; fileOrder = state.fileOrder || [];
+    fileCounter = state.fileCounter || 0; currentFileId = state.currentFileId || null;
+    globalAnswers = state.globalAnswers || {}; scrollPositions = state.scrollPositions || {};
+    renderedCounts = state.renderedCounts || {};
+
+    globalAnnotations = state.globalAnnotations || {};
+    Object.keys(globalAnnotations).forEach(k => { if (!Array.isArray(globalAnnotations[k])) delete globalAnnotations[k]; });
+    globalFavourites = new Set(state.globalFavourites || []);
+
+    answerTimestamps     = state.answerTimestamps || {};
+    favTimestamps        = state.favTimestamps || {};
+    annotationTombstones = state.annotationTombstones || {};
+    fileTombstones       = state.fileTombstones || {};
+    maxSeenTs             = state.maxSeenTs || Date.now();
+
+    if (state.smartCircle !== undefined) PEN.smartCircle = state.smartCircle;
+    if (state.penPanelOpen !== undefined) PEN.isPanelOpen = state.penPanelOpen;
+    if (state.penColor !== undefined) PEN.color = state.penColor === '#0ea5a0' ? '#2f6fd0' : state.penColor;
+    if (state.penSize !== undefined) PEN.size = state.penSize;
+    if (state.penEraser !== undefined) PEN.eraser = state.penEraser;
+    if (state.penDrawMode !== undefined) PEN.drawMode = state.penDrawMode;
+    if (state.forceRedOnWrong !== undefined) PEN.forceRedOnWrong = state.forceRedOnWrong;
+
+    if (state.uiScale) UI.scale = state.uiScale;
+    if (state.penSide) UI.penSide = state.penSide;
+    applyQuizBodyZoom();
+    const zr = currentZoom / (state.scrollZoom || Math.min(1, window.innerWidth / 650));
+    Object.keys(scrollPositions).forEach(k => scrollPositions[k] *= zr);
+
+    if (state.isLightMode) {
+      document.documentElement.classList.add('light-mode');
+      document.getElementById('theme-btn').textContent = '🌙';
+    }
+
+    if (fileOrder.length > 0) {
+      document.getElementById('clear-all-data').style.display = 'block';
+      const select = document.getElementById('file-select');
+      select.innerHTML = '';
+      fileOrder.forEach(fId => {
+        if (!filesData[fId]) return; // تجاهل أي ID فيه تلف في الـ state
+        const opt = document.createElement('option');
+        opt.value = fId; opt.textContent = filesData[fId].name;
+        select.appendChild(opt);
+      });
+      document.getElementById('upload-screen').style.display = 'none';
+      document.getElementById('quiz-screen').style.display   = 'block';
+      if (!currentFileId || !fileOrder.includes(currentFileId)) currentFileId = fileOrder[0];
+      select.value = currentFileId;
+      
+      initView(currentView === 'all' ? currentFileId : 'fav');
+      return true;
+    }
+    return false;
+  } catch (e) { console.error('loadState error:', e); return false; }
+}
+
+document.getElementById('theme-btn').addEventListener('click', () => {
+  document.documentElement.classList.toggle('light-mode');
+  const isLight = document.documentElement.classList.contains('light-mode');
+  document.getElementById('theme-btn').textContent = isLight ? '🌙' : '☀️';
+  document.querySelectorAll('.card-canvas').forEach(cv => {
+    const gId = cv.id.replace('cv-', '');
+    if (cv._logW && cv._logH) redrawAnnotations(cv, gId, cv._logW, cv._logH);
+  });
+  saveState();
+});
+
+document.getElementById('home-logo').addEventListener('click', () => {
+  document.getElementById('quiz-screen').style.display = 'none';
+  document.getElementById('upload-screen').style.display = 'flex';
+});
+
+document.getElementById('clear-all-data').addEventListener('click', async () => {
+  if (confirm("Are you sure you want to delete all uploaded files, drawings, and answers?")) {
+    await idbDel(STORAGE_KEY); location.reload();
+  }
+});
+
+function buildPenToolbar() {
+  const colorWrap = document.getElementById('pt-colors');
+  COLORS.forEach(({ hex, label }) => {
+    const dot = document.createElement('div');
+    dot.className = 'pt-color' + (hex === PEN.color ? ' selected' : '');
+    dot.style.background = hex; dot.title = label;
+    dot.addEventListener('pointerdown', e => {
+      e.stopPropagation(); PEN.color = hex; PEN.eraser = false;
+      colorWrap.querySelectorAll('.pt-color').forEach(d => d.classList.remove('selected'));
+      dot.classList.add('selected');
+      document.getElementById('pt-erase-btn').classList.remove('eraser-on');
+      updatePreview();
+      saveState();
+    });
+    colorWrap.appendChild(dot);
+  });
+
+  const sizeWrap = document.getElementById('pt-sizes');
+  SIZES.forEach(s => {
+    const btn = document.createElement('button');
+    btn.className = 'pt-size' + (s === PEN.size ? ' selected' : '');
+    btn.textContent = s + 'px';
+    btn.addEventListener('pointerdown', e => {
+      e.stopPropagation(); PEN.size = s;
+      sizeWrap.querySelectorAll('.pt-size').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected'); updatePreview(); saveState();
+    });
+    sizeWrap.appendChild(btn);
+  });
+
+  document.getElementById('pt-draw-btn').classList.toggle('active-tool', PEN.drawMode);
+  document.getElementById('pt-erase-btn').classList.toggle('eraser-on', PEN.eraser);
+  document.getElementById('pt-smart-btn').classList.toggle('smart-on', PEN.smartCircle);
+  document.getElementById('pt-forcered-btn').classList.toggle('red-force-on', PEN.forceRedOnWrong);
+
+  document.getElementById('pt-forcered-btn').addEventListener('click', () => {
+    PEN.forceRedOnWrong = !PEN.forceRedOnWrong;
+    document.getElementById('pt-forcered-btn').classList.toggle('red-force-on', PEN.forceRedOnWrong);
+    saveState();
+  });
+
+  document.getElementById('pt-draw-btn').addEventListener('click', () => {
+    PEN.drawMode = !PEN.drawMode; PEN.eraser = false;
+    document.getElementById('pt-draw-btn').classList.toggle('active-tool', PEN.drawMode);
+    document.getElementById('pt-erase-btn').classList.remove('eraser-on');
+    updatePreview(); saveState();
+  });
+
+  document.getElementById('pt-erase-btn').addEventListener('click', () => {
+    if (!PEN.drawMode) document.getElementById('pt-draw-btn').click();
+    PEN.eraser = !PEN.eraser;
+    document.getElementById('pt-erase-btn').classList.toggle('eraser-on', PEN.eraser);
+    updatePreview(); saveState();
+  });
+  
+  document.getElementById('pt-smart-btn').addEventListener('click', () => {
+    PEN.smartCircle = !PEN.smartCircle;
+    document.getElementById('pt-smart-btn').classList.toggle('smart-on', PEN.smartCircle);
+    saveState(); 
+  });
+
+  document.getElementById('pt-clear-btn').addEventListener('click', () => {
+    if (!confirm('Clear all annotations on this screen?')) return;
+    document.querySelectorAll('.q-card').forEach(card => {
+      const gId = card.dataset.gid;
+      delete globalAnnotations[gId];
+      annotationTombstones[gId] = nextStrokeTs();
+      const cv = document.getElementById(`cv-${gId}`);
+      if (cv) {
+          const ctx = cv.getContext('2d');
+          ctx.clearRect(0, 0, cv.width, cv.height);
+      }
+      const dot = document.getElementById(`ann-dot-${gId}`);
+      if (dot) dot.classList.remove('visible');
+    });
+    saveState();
+  });
+
+  updatePreview();
+  
+  document.getElementById('toggle-pen-btn').addEventListener('click', () => {
+    PEN.isPanelOpen = !PEN.isPanelOpen; applyPenPanelState(); saveState();
+  });
+}
+
+function applyPenPanelState() {
+  const tb = document.getElementById('pen-toolbar');
+  const btn = document.getElementById('toggle-pen-btn');
+  if (PEN.isPanelOpen) { tb.style.display = 'flex'; btn.classList.add('active'); } 
+  else { tb.style.display = 'none'; btn.classList.remove('active'); closePops(); }
+  layoutDock();
+}
+
+function updatePreview() {
+  const prev = document.getElementById('pt-preview');
+  const size = PEN.eraser ? Math.min(PEN.size * 3, 30) : PEN.size;
+  const col  = PEN.eraser ? '#e05c5c88' : (PEN.drawMode ? PEN.color : '#7a8ba840');
+  prev.style.width = Math.max(size, 4) + 'px'; prev.style.height = Math.max(size, 4) + 'px'; prev.style.background = col;
+  document.getElementById('pt-swatch').style.background = PEN.color;
+}
+
+function updateBadge(type) {
+  const b = document.getElementById('pt-badge');
+  b.className = 'pt-input-badge ' + type;
+  b.textContent = type === 'pen' ? '✒' : type === 'touch' ? '☞' : '⌖';
+}
+
+function parseQuestions(text) {
+  const result = []; const LABELS = 'abcdefghij';
+  for (const block of text.split(/={3,}/)) {
+    const lines = block.trim().split('\n').map(l => l.trim()).filter(Boolean);
+    if (!lines.length) continue;
+    let exp = '', img = '', qLine = '', pastFirst = false; const optLines = [];
+    for (const line of lines) {
+      if (/^exp:/i.test(line)) { exp = line.replace(/^exp:\s*/i, ''); continue; }
+      if (/^img:/i.test(line)) { img = line.replace(/^img:\s*/i, ''); continue; }
+      if (!pastFirst) { qLine = line; pastFirst = true; continue; }
+      optLines.push(line);
+    }
+    const choices = []; let correct = '';
+    optLines.forEach((opt, idx) => {
+      let t = opt; let isCorrect = false;
+      if (t.endsWith('*')) { isCorrect = true; t = t.slice(0, -1).trim(); }
+      const l = LABELS[idx] ?? String.fromCharCode(97 + idx);
+      choices.push({ l, t });
+      if (isCorrect && !correct) correct = l;
+    });
+    if (qLine && choices.length && correct) result.push({ q: qLine, choices, correct, exp: exp.trim(), img });
+  }
+  return result;
+}
+
+function _clearCards(body) {
+  scrollSentinelObserver.unobserve(document.getElementById('scroll-sentinel'));
+  body.querySelectorAll('.q-card').forEach(c => {
+    cardResizeObserver.unobserve(c);
+    lazyCanvasObserver.unobserve(c);
+    removeCardEl(c);
+  });
+}
+
+function initView(viewType, resetScroll = false) {
+  const body = document.getElementById('quiz-body');
+  _clearCards(body);
+  document.getElementById('fav-empty-msg').style.display = 'none';
+  
+  const key = viewType === 'fav' ? 'fav' : currentFileId;
+  if (resetScroll || !renderedCounts[key]) renderedCounts[key] = 0;
+  
+  const targetCount = Math.max(renderedCounts[key], CHUNK_SIZE);
+  renderedCounts[key] = 0; 
+  loadMoreCards(targetCount);
+  
+  if (resetScroll) {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  } else {
+    restoreScroll();
+  }
+  scrollSentinelObserver.observe(document.getElementById('scroll-sentinel'));
+}
+
+function loadMoreCards(amount = CHUNK_SIZE) {
+  isRenderingChunk = true;
+  try {
+  const body = document.getElementById('quiz-body');
+  const loader = document.getElementById('infinite-loader');
+  
+  const key = getScrollKey();
+  const currentCount = renderedCounts[key] || 0;
+  
+  let totalAvailable = 0;
+  let itemsToRender = [];
+
+  if (currentView === 'all' && currentFileId && filesData[currentFileId]) {
+    const questions = filesData[currentFileId].questions;
+    totalAvailable = questions.length;
+    itemsToRender = questions.slice(currentCount, currentCount + amount).map((item, idx) => ({
+      item, fId: currentFileId, qIdx: currentCount + idx
+    }));
+  } else if (currentView === 'fav') {
+    const favArray = Array.from(globalFavourites);
+    totalAvailable = favArray.length;
+    
+    if (totalAvailable === 0 && currentCount === 0) {
+       document.getElementById('fav-empty-msg').style.display = 'block';
+    } else {
+       itemsToRender = favArray.slice(currentCount, currentCount + amount).map(globalId => {
+          const [fId, qIdxStr] = globalId.split('-');
+          return { item: filesData[fId]?.questions[parseInt(qIdxStr)], fId, qIdx: parseInt(qIdxStr) };
+       }).filter(x => x.item);
+    }
+  }
+
+  if (itemsToRender.length > 0) {
+    loader.classList.add('active');
+    
+    const fragment = document.createDocumentFragment();
+    itemsToRender.forEach(({item, fId, qIdx}) => {
+      fragment.appendChild(makeCardEntry(item, fId, qIdx));
+    });
+    
+    body.appendChild(fragment);
+    renderedCounts[key] = currentCount + itemsToRender.length;
+    updateStats();
+  }
+
+  if (renderedCounts[key] >= totalAvailable) {
+    loader.classList.remove('active');
+    scrollSentinelObserver.unobserve(document.getElementById('scroll-sentinel'));
+  } else {
+    setTimeout(() => loader.classList.remove('active'), 300);
+  }
+  } catch (e) {
+    console.error('[loadMoreCards] render error:', e);
+  } finally {
+    isRenderingChunk = false;
+  }
+}
+
+// شريط اسم الملف (برا الكارت) — بيستخدمه عرض المحفوظات والـ PDF
+function makeFileTag(fId, qIdx) {
+  const tag = document.createElement('div'); tag.className = 'q-file-tag';
+  const name = document.createElement('span'); name.className = 'tag-name';
+  name.textContent = '📄 ' + (filesData[fId]?.name ?? fId);
+  const q = document.createElement('span'); q.className = 'tag-q';
+  q.textContent = '· Q' + (qIdx + 1);
+  tag.appendChild(name); tag.appendChild(q);
+  return tag;
+}
+
+// عرض المحفوظات: الكارت جوه wrapper فوقه الشريط — الكارت نفسه مبيتغيّرش
+function makeCardEntry(item, fId, qIdx) {
+  const card = makeCard(item, fId, qIdx);
+  if (currentView !== 'fav') return card;
+  const wrap = document.createElement('div'); wrap.className = 'q-card-wrap';
+  wrap.appendChild(makeFileTag(fId, qIdx)); wrap.appendChild(card);
+  return wrap;
+}
+function removeCardEl(card) { (card.closest('.q-card-wrap') || card).remove(); }
+
+function makeCard(item, fId, qIdx) {
+  const globalId = `${fId}-${qIdx}`;
+  const answered = globalAnswers[globalId];
+  const isCorrect = answered === item.correct;
+  const isFav = globalFavourites.has(globalId);
+
+  const card = document.createElement('div');
+  card.className = 'q-card' + (answered ? (isCorrect ? ' answered-correct' : ' answered-wrong') : '') + (isFav ? ' is-favourite' : '');
+  card.id = `card-${globalId}`;
+  card.dataset.gid = globalId;
+
+  const content = document.createElement('div');
+  content.className = 'q-card-content';
+
+  const header = document.createElement('div'); header.className = 'q-header';
+  const numWrap = document.createElement('div'); numWrap.style.display = 'flex'; numWrap.style.flexDirection = 'column'; numWrap.style.alignItems = 'flex-start'; numWrap.style.flexShrink = '0';
+  const num = document.createElement('div'); num.className = 'q-num'; num.textContent = `Q${qIdx + 1}`;
+  numWrap.appendChild(num);
+
+  const qText = document.createElement('div'); qText.className = 'q-text'; qText.textContent = item.q;
+  const actions = document.createElement('div'); actions.className = 'q-actions';
+
+  const annDot = document.createElement('div'); annDot.className = 'ann-dot' + (globalAnnotations[globalId] ? ' visible' : '');
+  annDot.id = `ann-dot-${globalId}`; annDot.title = 'Has annotation';
+  actions.appendChild(annDot);
+
+  if (item.exp) {
+    const expBtn = document.createElement('button'); expBtn.className = 'exp-btn'; expBtn.textContent = '💡'; expBtn.title = 'Show Explanation';
+    expBtn.addEventListener('pointerdown', e => e.stopPropagation());
+    expBtn.addEventListener('click', (e) => {
+      if (blockCardClick) { e.preventDefault(); return; }
+      const expDiv = card.querySelector('.q-exp');
+      if (expDiv) {
+        expDiv.classList.toggle('force-visible'); expBtn.classList.toggle('active');
+        setTimeout(() => {
+          const cv = document.getElementById(`cv-${globalId}`);
+          if (cv) resizeCanvas(card, cv, globalId);
+        }, 10);
+      }
+    });
+    actions.appendChild(expBtn);
+  }
+
+  const favBtn = document.createElement('button'); favBtn.className = 'fav-btn' + (isFav ? ' active' : '');
+  favBtn.textContent = '★'; favBtn.title = 'Favourite';
+  favBtn.addEventListener('pointerdown', e => e.stopPropagation());
+  favBtn.addEventListener('click', (e) => {
+    if (blockCardClick) { e.preventDefault(); return; }
+    toggleFav(globalId);
+  });
+  actions.appendChild(favBtn);
+  header.appendChild(numWrap); header.appendChild(qText); header.appendChild(actions);
+
+  const choicesDiv = document.createElement('div'); choicesDiv.className = 'q-choices';
+  item.choices.forEach(ch => {
+    const btn = document.createElement('button'); btn.className = 'choice-btn';
+    if (answered) {
+      btn.disabled = true;
+      if (ch.l === item.correct) btn.classList.add('correct');
+      if (ch.l === answered && answered !== item.correct) btn.classList.add('wrong');
+    }
+    const lSpan = document.createElement('span'); lSpan.className = 'cl'; lSpan.textContent = ch.l + '.';
+    const tSpan = document.createElement('span'); tSpan.className = 'c-text'; tSpan.textContent = ch.t;
+    btn.appendChild(lSpan); btn.appendChild(tSpan);
+    btn.addEventListener('click', (e) => {
+      if (blockCardClick) { e.preventDefault(); return; }
+      doAnswer(globalId, ch.l, item.correct);
+    });
+    choicesDiv.appendChild(btn);
+  });
+
+  const expDiv = document.createElement('div'); expDiv.className = 'q-exp' + (answered && !isCorrect ? ' visible' : '');
+  if (item.exp) {
+    const arabic = (item.exp.match(/[\u0600-\u06FF]/g) || []).length > (item.exp.match(/[A-Za-z]/g) || []).length;
+    expDiv.innerHTML = '<strong>Explanation:</strong> ' + (arabic ? '<span class="exp-ar" dir="rtl">' + escHtml(item.exp) + '</span>' : escHtml(item.exp));
+  }
+
+  content.appendChild(header);
+  if (item.img) { const im = document.createElement('img'); im.className = 'q-img'; im.src = item.img; im.draggable = false; content.appendChild(im); }
+  content.appendChild(choicesDiv);
+  if (item.exp) content.appendChild(expDiv);
+
+  const canvasContainer = document.createElement('div');
+  canvasContainer.className = 'canvas-container';
+
+  card.appendChild(content); 
+  card.appendChild(canvasContainer);
+
+  attachDrawingListeners(card, globalId);
+
+  cardResizeObserver.observe(card);
+  lazyCanvasObserver.observe(card);
+
+  return card;
+}
+
+function checkSmartCircle(points) {
+  if (points.length < 15) return null;
+  const start = points[0], end = points[points.length - 1];
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  points.forEach(p => {
+    if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+  });
+  const width = maxX - minX, height = maxY - minY;
+  // الحد الأدنى نزل من 40 لـ 18px — زرار الاختيار ارتفاعه ~42px لكن دايرة
+  // طبيعية حوالين كلمة أو حرف بس أصغر من كده بكتير، فمكنش لازم تتخطى
+  // ارتفاع الزرار نفسه عشان تتسجل
+  if (width < 18 || height < 18 || width > window.innerWidth * 0.9) return null;
+  const distance = Math.hypot(end.x - start.x, end.y - start.y);
+  if (distance > Math.max(width, height) * 0.45) return null; 
+  return { cx: minX + (width / 2), cy: minY + (height / 2), width };
+}
+
+function resolveStrokeColor(color) {
+  if (color === '#ffffff' || color === '#000000') {
+    return getComputedStyle(document.documentElement).getPropertyValue('--text').trim() || color;
+  }
+  return color;
+}
+
+function redrawAnnotations(canvas, globalId, W, H) {
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, W, H);
+  const strokes = globalAnnotations[globalId];
+  if (!Array.isArray(strokes)) return;
+
+  strokes.forEach(s => {
+    if (!s.points || !s.points.length) return;
+    if (s.points.length === 1) {
+      const p = s.points[0];
+      const r = Math.max((s.eraser ? (s.size || 4) * 5 : (s.size || 4)) / 2, 1);
+      ctx.globalCompositeOperation = s.eraser ? 'destination-out' : 'source-over';
+      ctx.fillStyle = s.eraser ? '#000000' : resolveStrokeColor(s.color);
+      ctx.beginPath(); ctx.arc(p.x * W, p.y * W, r, 0, Math.PI * 2); ctx.fill();
+      return;
+    }
+    ctx.beginPath();
+    if (s.eraser) {
+      ctx.globalCompositeOperation = 'destination-out'; ctx.lineWidth = (s.size || 4) * 5;
+    } else {
+      ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = resolveStrokeColor(s.color); ctx.lineWidth = s.size || 4;
+    }
+    s.points.forEach((p, i) => {
+      const px = p.x * W, py = p.y * W;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+  });
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function resizeCanvas(card, canvas, globalId) {
+  const dpr = Math.min((window.devicePixelRatio || 1) * currentZoom, 4);
+  const W = card.offsetWidth; const H = card.offsetHeight;
+  if (!W || !H) return;
+
+  canvas._logW = W; canvas._logH = H;
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  redrawAnnotations(canvas, globalId, W, H);
+}
+
+function attachDrawingListeners(card, globalId) {
+  // ── كاش محلي لكل card — بيتملى في pointerdown وبيتفضى في endDraw ──
+  let _canvas = null, _ctx = null, _rect = null, _W = 0, _toCanvas = 1;
+  let _rafId   = null;
+  let _pendingSegs = []; // queue للـ segments اللي هترسم في RAF
+
+  card.addEventListener('touchmove', e => {
+    if (isDrawing && activeGlobalId === globalId) e.preventDefault();
+  }, { passive: false });
+
+  card.addEventListener('pointerdown', e => {
+    updateBadge(e.pointerType);
+    if (!PEN.isPanelOpen || e.pointerType === 'touch' || (!PEN.drawMode && !PEN.smartCircle)) return;
+
+    _canvas = document.getElementById(`cv-${globalId}`);
+    if (!_canvas) return;
+
+    _W = _canvas._logW || card.offsetWidth;
+    if (!_W) return;
+
+    // getBoundingClientRect مرة واحدة فقط هنا — مش في كل pointermove
+    _rect = visualRect(card);
+    _ctx  = _canvas.getContext('2d');
+
+    // ← استخدم العرض البصري (_rect.width) مش DOM width
+    // عشان لو الكارت متزوم، الإحداثيات تتخزن كنسبة من العرض البصري الفعلي
+    _W = _rect.width || card.offsetWidth;
+
+    // ← نسبة التحويل من viewport pixels → canvas DOM pixels
+    // الـ canvas بيرسم في DOM space (0-650px) لكن الـ pointer events في viewport space (0-393px على التليفون)
+    // لو مفيش zoom: _toCanvas = 1. لو zoom 0.605: _toCanvas = 650/393 = 1.654
+    _toCanvas = (_canvas._logW || card.offsetWidth) / _W;
+
+    e.preventDefault();
+    card.setPointerCapture(e.pointerId);
+
+    isDrawing = true;
+    activeGlobalId = globalId;
+    lastX = e.clientX - _rect.left;
+    lastY = e.clientY - _rect.top;
+    lastSX = lastX; lastSY = lastY;
+
+    // ── لو السؤال اتجاوب غلط والـ toggle شغال، نجبر اللون أحمر (إلا في وضع الممحاة) ──
+    let strokeColor = PEN.color;
+    if (PEN.forceRedOnWrong && !PEN.eraser) {
+      const [fId, qIdxStr] = globalId.split('-');
+      const item = filesData[fId]?.questions[parseInt(qIdxStr)];
+      const ans  = globalAnswers[globalId];
+      if (item && ans && ans !== item.correct) {
+        strokeColor = getComputedStyle(document.documentElement).getPropertyValue('--red').trim() || '#e05c5c';
+      }
+    }
+
+    currentStrokePoints = [{ x: e.clientX, y: e.clientY }];
+    currentStroke = { id: genUid(), ts: nextStrokeTs(), color: strokeColor, size: PEN.size, eraser: PEN.eraser, points: [{ x: lastX / _W, y: lastY / _W }] };
+
+    // جهّز إعدادات الـ context مرة واحدة في البداية
+    _ctx.lineJoin = 'round';
+    _ctx.lineCap  = 'round';
+    if (currentStroke.eraser) {
+      _ctx.globalCompositeOperation = 'destination-out';
+      _ctx.lineWidth = PEN.size * 5;
+    } else {
+      _ctx.globalCompositeOperation = 'source-over';
+      _ctx.strokeStyle = resolveStrokeColor(strokeColor);
+      _ctx.lineWidth   = PEN.size;
+    }
+  });
+
+  card.addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch') return;
+
+    // دمجنا الـ listener التاني هنا — badge update لما مش بنرسم
+    if (!isDrawing || activeGlobalId !== globalId) {
+      if (PEN.isPanelOpen) updateBadge(e.pointerType);
+      return;
+    }
+    if (!PEN.isPanelOpen) return;
+
+    e.preventDefault();
+
+    // getCoalescedEvents: بيمسك كل نقاط S Pen الـ 240Hz بين كل frame
+    const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+
+    for (const ev of events) {
+      const x = ev.clientX - _rect.left; // _rect مكاشة — مفيش reflow
+      const y = ev.clientY - _rect.top;
+
+      currentStrokePoints.push({ x: ev.clientX, y: ev.clientY });
+
+      // خزّن نقطة بس لو اتحرك فعلاً (يمنع جمع نقاط متكررة)
+      // الفلترة بالنسبة لآخر نقطة متخزنة (مش آخر event) — عشان الكتابة البطيئة
+      // على 240Hz ما تضيعش نقاطها لأن حركة كل event أقل من 1px
+      const dx = x - lastSX, dy = y - lastSY;
+      if (dx * dx + dy * dy > 1) {
+        currentStroke.points.push({ x: x / _W, y: y / _W });
+        lastSX = x; lastSY = y;
+      }
+
+      // اضغط segment في الـ queue — مقلوب للـ DOM canvas space
+      // (viewport coords × _toCanvas = canvas DOM coords)
+      _pendingSegs.push({ fx: lastX * _toCanvas, fy: lastY * _toCanvas,
+                          tx: x   * _toCanvas, ty: y   * _toCanvas });
+      lastX = x;
+      lastY = y;
+    }
+
+    // RAF: ارسم كل الـ segments المتراكمة في frame واحد
+    if (!_rafId) {
+      _rafId = requestAnimationFrame(() => {
+        _rafId = null;
+        if (!_pendingSegs.length || !_ctx) return;
+
+        // path واحد لكل segments الـ frame = أسرع من beginPath متعددة
+        _ctx.beginPath();
+        _ctx.moveTo(_pendingSegs[0].fx, _pendingSegs[0].fy);
+        for (const seg of _pendingSegs) _ctx.lineTo(seg.tx, seg.ty);
+        _ctx.stroke();
+
+        _pendingSegs = [];
+      });
+    }
+  });
+
+  const endDraw = e => {
+    if (e.pointerType === 'touch') return;
+    if (!isDrawing || activeGlobalId !== globalId) return;
+
+    // ألغي أي RAF معلّق
+    if (_rafId) { cancelAnimationFrame(_rafId); _rafId = null; }
+
+    isDrawing = false;
+    activeGlobalId = null;
+    blockCardClick = true;
+    setTimeout(() => blockCardClick = false, 150);
+
+    if (_ctx) _ctx.globalCompositeOperation = 'source-over';
+
+    // حرر الكاش
+    _canvas = null; _ctx = null; _rect = null; _W = 0; _toCanvas = 1; _pendingSegs = [];
+
+    if (!PEN.isPanelOpen) { currentStroke = null; return; }
+
+    // 1) احفظ الخط الأول في globalAnnotations (قبل أي إعادة رسم)
+    if (currentStroke && currentStroke.points.length >= 1) {
+      if (!Array.isArray(globalAnnotations[globalId])) globalAnnotations[globalId] = [];
+      currentStroke.points = currentStroke.points.map(p => ({
+        x: Math.round(p.x * 10000) / 10000,
+        y: Math.round(p.y * 10000) / 10000
+      }));
+      globalAnnotations[globalId].push(currentStroke);
+      const dot = document.getElementById(`ann-dot-${globalId}`);
+      if (dot) dot.classList.add('visible');
+    }
+    // 2) بعدها فقط نفّذ الدايرة الذكية → doAnswer
+    if (PEN.smartCircle && !PEN.eraser && !globalAnswers[globalId]) {
+      const circleParams = checkSmartCircle(currentStrokePoints);
+      if (circleParams) {
+        const elementBelow = document.elementFromPoint(circleParams.cx, circleParams.cy);
+        if (elementBelow) {
+          const choiceBtn = elementBelow.closest('.choice-btn');
+          if (choiceBtn && !choiceBtn.disabled) {
+            const letterSpan = choiceBtn.querySelector('.cl');
+            if (letterSpan) {
+              const letter = letterSpan.textContent.replace('.', '').trim().toLowerCase();
+              const [fId, qIdxStr] = globalId.split('-');
+              const correctLetter = filesData[fId]?.questions[parseInt(qIdxStr)]?.correct;
+              if (correctLetter) doAnswer(globalId, letter, correctLetter);
+            }
+          }
+        }
+      }
+    }
+
+    currentStroke = null;
+    saveState();
+  };
+
+  card.addEventListener('pointerup',     endDraw);
+  card.addEventListener('pointercancel', endDraw);
+}
+
+function doAnswer(globalId, letter, correctLetter) {
+  if (globalAnswers[globalId]) return;
+  globalAnswers[globalId] = letter;
+  answerTimestamps[globalId] = nextStrokeTs();
+  
+  const ok = letter === correctLetter;
+  const card = document.getElementById(`card-${globalId}`);
+  
+  if (card) {
+    card.classList.toggle('answered-correct', ok);
+    card.classList.toggle('answered-wrong',  !ok);
+    let selectedBtnElement = null;
+
+    card.querySelectorAll('.choice-btn').forEach(btn => {
+      btn.disabled = true;
+      const l = btn.querySelector('.cl').textContent.replace('.','').toLowerCase();
+      if (l === correctLetter) btn.classList.add('correct');
+      if (l === letter && !ok) btn.classList.add('wrong');
+      if (ok && l === letter) selectedBtnElement = btn;
+    });
+
+    if (ok && selectedBtnElement) selectedBtnElement.classList.add('just-correct');
+    if (!ok) { const exp = card.querySelector('.q-exp'); if (exp) exp.classList.add('visible'); }
+    if (!ok && !globalFavourites.has(globalId)) toggleFav(globalId);
+
+    requestAnimationFrame(() => {
+      const cv = document.getElementById(`cv-${globalId}`);
+      if (cv) resizeCanvas(card, cv, globalId);
+    });
+  }
+  updateStats(); saveState(); 
+}
+
+function toggleFav(globalId) {
+  favTimestamps[globalId] = nextStrokeTs();
+  if (globalFavourites.has(globalId)) { globalFavourites.delete(globalId); } 
+  else { globalFavourites.add(globalId); }
+  
+  const isFav = globalFavourites.has(globalId);
+  const card = document.getElementById(`card-${globalId}`);
+  if (card) {
+    card.classList.toggle('is-favourite', isFav);
+    const btn = card.querySelector('.fav-btn');
+    if (btn) btn.classList.toggle('active', isFav);
+  }
+  
+  // لو في وضع المفضلة وشلّنا السؤال: نشيل الكارت من DOM فوراً
+  if (currentView === 'fav' && !isFav && card) {
+    cardResizeObserver.unobserve(card);
+    lazyCanvasObserver.unobserve(card);
+    removeCardEl(card);
+  }
+
+  // نحدّث رسالة "لا يوجد مفضلات" بناءً على الوضع الفعلي
+  if (currentView === 'fav') {
+    document.getElementById('fav-empty-msg').style.display =
+      globalFavourites.size === 0 ? 'block' : 'none';
+  }
+
+  updateStats(); saveState();
+}
+
+function updateStats() {
+  let total = 0, correct = 0, wrong = 0, answeredCount = 0;
+
+  if (currentView === 'all' && currentFileId && filesData[currentFileId]) {
+    const questions = filesData[currentFileId].questions;
+    total = questions.length;
+    questions.forEach((item, idx) => {
+      const gId = `${currentFileId}-${idx}`;
+      const ans = globalAnswers[gId];
+      if (ans) { answeredCount++; if (ans === item.correct) correct++; else wrong++; }
+    });
+  } else if (currentView === 'fav') {
+    total = globalFavourites.size;
+    globalFavourites.forEach(gId => {
+      const ans = globalAnswers[gId];
+      const [fId, qIdxStr] = gId.split('-');
+      const item = filesData[fId]?.questions[parseInt(qIdxStr, 10)];
+      if (ans && item) { answeredCount++; if (ans === item.correct) correct++; else wrong++; }
+    });
+  }
+
+  document.getElementById('s-answered').textContent = answeredCount;
+  document.getElementById('s-total').textContent    = total;
+  document.getElementById('s-correct').textContent  = correct;
+  document.getElementById('s-wrong').textContent    = wrong;
+  document.getElementById('s-skip').textContent     = total - answeredCount;
+
+  const BLOCKS = 20;
+  const filled = total ? Math.round((answeredCount / total) * BLOCKS) : 0;
+  document.getElementById('term-filled').textContent = '█'.repeat(filled);
+  document.getElementById('term-empty').textContent  = '░'.repeat(BLOCKS - filled);
+}
+
+document.getElementById('tab-all').addEventListener('click', () => {
+  if (currentView === 'all') return;
+  saveCurrentScroll(); currentView = 'all';
+  document.getElementById('tab-all').classList.add('active');
+  document.getElementById('tab-fav').classList.remove('active');
+  document.getElementById('file-select').style.display = '';
+  document.getElementById('reset-btn').textContent = '↺ Reset File';
+  document.getElementById('export-pdf-btn').style.display = 'none';
+  initView(currentFileId);
+});
+
+document.getElementById('tab-fav').addEventListener('click', () => {
+  if (currentView === 'fav') return;
+  saveCurrentScroll(); currentView = 'fav';
+  document.getElementById('tab-fav').classList.add('active');
+  document.getElementById('tab-all').classList.remove('active');
+  document.getElementById('file-select').style.display = 'none';
+  document.getElementById('reset-btn').textContent = '↺ Reset Favs';
+  document.getElementById('export-pdf-btn').style.display = 'block';
+  initView('fav');
+});
+
+document.getElementById('reset-btn').addEventListener('click', () => {
+  if (!confirm('Reset answers for this view? (Drawings are kept)')) return;
+  
+  if (currentView === 'all') {
+    const qCount = filesData[currentFileId].questions.length;
+    for(let i=0; i<qCount; i++) delete globalAnswers[`${currentFileId}-${i}`];
+  } else {
+    globalFavourites.forEach(gId => delete globalAnswers[gId]);
+  }
+  
+  document.querySelectorAll('.q-card').forEach(card => {
+    const gId = card.dataset.gid;
+    if (currentView === 'all' && !gId.startsWith(currentFileId+'-')) return;
+    if (currentView === 'fav' && !globalFavourites.has(gId)) return;
+
+    card.classList.remove('answered-correct', 'answered-wrong');
+    card.querySelectorAll('.choice-btn').forEach(btn => {
+      btn.disabled = false; btn.classList.remove('correct', 'wrong', 'just-correct');
+    });
+    const exp = card.querySelector('.q-exp');
+    if (exp) exp.classList.remove('visible', 'force-visible');
+    const expBtn = card.querySelector('.exp-btn');
+    if (expBtn) expBtn.classList.remove('active');
+    
+    requestAnimationFrame(() => {
+      const cv = document.getElementById(`cv-${gId}`);
+      if (cv) resizeCanvas(card, cv, gId);
+    });
+  });
+
+  updateStats(); saveState(); 
+});
+
+// ═══════════════════════════════════════════
+//  EXPORT TO PDF — clone-based (v6)
+//  بدل ما نبني كروت من الصفر، بنستنسخ الكروت
+//  الحقيقية عشان يبقى نفس التنسيق بالظبط
+// ═══════════════════════════════════════════
+document.getElementById('export-pdf-btn').addEventListener('click', () => {
+  if (globalFavourites.size === 0) {
+    showToast('⚠️ No favourites to export as PDF!'); return;
+  }
+
+  showToast('⏳ Generating PDF layout...', 2500);
+
+  // نمسح الـ print-zone القديم لو موجود
+  document.getElementById('print-zone')?.remove();
+
+  const printZone = document.createElement('div');
+  printZone.id = 'print-zone';
+
+  // ── القياس الأهم: نقيس عرض كارت حقيقي موجود فعلياً في الشاشة دلوقتي ──
+  // ده بالظبط نفس العرض اللي اتكتبت بيه الـ annotations، لأن المستخدم
+  // كان بيرسم على كروت بنفس العرض ده في نفس الجلسة. الـ 650px كان هاردكود
+  // ومش بيطابق شاشات أصغر (تابلت بورتريه مثلاً)، فكان بيسبب إزاحة في الرسم
+  // كل ما الـ annotation تكون بعيدة عن أعلى الكارت زي حالة الـ explanation.
+  const liveCard = document.querySelector('#quiz-body .q-card');
+  const liveW = liveCard ? liveCard.offsetWidth : 650; // DOM width — لا يتأثر بزوم الـ wrapper
+  printZone.style.width = liveW + 'px';
+
+  document.body.appendChild(printZone);
+
+  const heading = document.createElement('h2');
+  heading.textContent = '★ My Favourites — QuizBoard';
+  heading.style.cssText = 'text-align:center;margin:0 0 1.5rem;font-family:var(--sans);color:var(--text);';
+  printZone.appendChild(heading);
+
+  const favArray  = Array.from(globalFavourites);
+  const canvasJobs = [];   // كل كارت محتاج نرسم فيه annotation
+  const tempCards  = [];   // كروت مؤقتة لو الكارت مش موجود في DOM
+
+  favArray.forEach((globalId, idx) => {
+    const [fId, qIdxStr] = globalId.split('-');
+    const item = filesData[fId]?.questions[parseInt(qIdxStr)];
+    if (!item) return;
+
+    // الكارت الحقيقي — ممكن يكون موجود في DOM أو لأ (لو الـ infinite scroll ما وصلوش)
+    let srcCard  = document.getElementById(`card-${globalId}`);
+    let tempCard = null;
+
+    if (!srcCard) {
+      // نعمل كارت مؤقت بنفس makeCard عشان نستنسخه
+      tempCard = makeCard(item, fId, parseInt(qIdxStr));
+      tempCard.style.cssText = `position:absolute;left:-9999px;top:0;width:${liveW}px;visibility:hidden;`;
+      document.body.appendChild(tempCard);
+      srcCard = tempCard;
+      tempCards.push(tempCard);
+    }
+
+    // ── استنساخ الكارت الحقيقي ──────────────────────────────────────
+    const clone = srcCard.cloneNode(true);
+    clone.id = `pcard-${idx}`;
+    // page-break بين الكروت عشان محتاش يتقسم كارت بين صفحتين
+    clone.style.cssText = 'margin-bottom:24px;page-break-inside:avoid;break-inside:avoid;';
+
+    // فتح الـ explanation في كل الكروت (سواء الـ user فتحها أو لأ)
+    const expDiv = clone.querySelector('.q-exp');
+    if (expDiv) expDiv.classList.add('force-visible');
+
+    // فضّي الـ canvas-container — هنرسم فيه annotation كـ img بعد كده
+    const canvasCont = clone.querySelector('.canvas-container');
+    if (canvasCont) canvasCont.innerHTML = '';
+
+    const ptag = makeFileTag(fId, parseInt(qIdxStr));
+    ptag.style.cssText = 'margin-bottom:6px;color:#64748b;page-break-after:avoid;break-after:avoid;';
+    printZone.appendChild(ptag);
+    printZone.appendChild(clone);
+    canvasJobs.push({ clone, globalId });
+  });
+
+  // ── انتظر المتصفح يعمل layout للـ print-zone ──────────────────────
+  setTimeout(() => {
+    // نحذف الكروت المؤقتة بعد ما خلصنا الاستنساخ والـ layout
+    tempCards.forEach(tc => {
+      cardResizeObserver.unobserve(tc);
+      lazyCanvasObserver.unobserve(tc);
+      tc.remove();
+    });
+
+    // ارسم الـ annotations كـ img ثابتة
+    canvasJobs.forEach(({ clone, globalId }) => {
+      const strokes = globalAnnotations[globalId];
+      if (!Array.isArray(strokes) || !strokes.length) return;
+
+      const W = clone.offsetWidth;
+      const H = clone.offsetHeight;
+      if (!W || !H) return;
+
+      const canvas = document.createElement('canvas');
+      const dpr = 2;
+      canvas.width  = W * dpr;
+      canvas.height = H * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.lineJoin = 'round';
+      ctx.lineCap  = 'round';
+      redrawAnnotationsForPrint(canvas, globalId, W, H);
+
+      const dataUrl = canvas.toDataURL('image/png');
+      const img = document.createElement('img');
+      img.style.cssText = `position:absolute;top:0;left:0;width:${W}px;height:${H}px;pointer-events:none;z-index:10;`;
+      img.src = dataUrl;
+
+      const cont = clone.querySelector('.canvas-container');
+      if (cont) cont.appendChild(img);
+    });
+
+    // الطباعة — من غير cleanup فوري بعدها
+    setTimeout(() => {
+      window.print();
+    }, 400);
+
+  }, 350);
+});
+
+function redrawAnnotationsForPrint(canvas, globalId, W, H) {
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, W, H);
+  const strokes = globalAnnotations[globalId];
+  if (!Array.isArray(strokes)) return;
+
+  const printColor = (color) => {
+    if (color === '#ffffff' || color.toLowerCase() === '#e8edf5') return '#000000';
+    return color;
+  };
+
+  strokes.forEach(s => {
+    if (!s.points || !s.points.length) return;
+    if (s.points.length === 1) {
+      const p = s.points[0];
+      const r = Math.max((s.eraser ? (s.size || 4) * 5 : (s.size || 4)) / 2, 1);
+      ctx.globalCompositeOperation = s.eraser ? 'destination-out' : 'source-over';
+      ctx.fillStyle = s.eraser ? '#000000' : printColor(s.color);
+      ctx.beginPath(); ctx.arc(p.x * W, p.y * W, r, 0, Math.PI * 2); ctx.fill();
+      return;
+    }
+    ctx.beginPath();
+    if (s.eraser) {
+      ctx.globalCompositeOperation = 'destination-out'; ctx.lineWidth = (s.size || 4) * 5;
+    } else {
+      ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = printColor(s.color); ctx.lineWidth = s.size || 4;
+    }
+    s.points.forEach((p, i) => {
+      const px = p.x * W, py = p.y * W;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+  });
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function switchFile(fId) {
+  if (currentFileId !== fId) { saveCurrentScroll(); } 
+  currentFileId = fId;
+  document.getElementById('file-select').value = fId;
+  if (currentView === 'all') initView(currentFileId, true);
+  saveState();
+}
+
+// ═══════════════════════════════════════════
+//  DELETE FILE
+// ═══════════════════════════════════════════
+function deleteCurrentFile() {
+  if (!currentFileId) return;
+  const fId   = currentFileId;
+  const fname = filesData[fId]?.name ?? fId;
+
+  if (!confirm(`Delete "${fname}"?\nAll answers and drawings for this file will be removed.`)) return;
+
+  fileTombstones[fId] = true; // علامة دائمة: الملف ده محذوف، ميترجعش لو جه من جهاز تاني
+
+  // ── أزيل من fileOrder ─────────────────────
+  fileOrder = fileOrder.filter(id => id !== fId);
+  delete filesData[fId];
+  delete renderedCounts[fId];
+  delete scrollPositions[fId];
+
+  // ── نظّف الإجابات والرسومات والمفضلة ────────
+  const prefix = fId + '-';
+  Object.keys(globalAnswers).forEach(k => { if (k.startsWith(prefix)) delete globalAnswers[k]; });
+  Object.keys(globalAnnotations).forEach(k => { if (k.startsWith(prefix)) delete globalAnnotations[k]; });
+  Object.keys(answerTimestamps).forEach(k => { if (k.startsWith(prefix)) delete answerTimestamps[k]; });
+  Object.keys(favTimestamps).forEach(k => { if (k.startsWith(prefix)) delete favTimestamps[k]; });
+  globalFavourites.forEach(gId => { if (gId.startsWith(prefix)) globalFavourites.delete(gId); });
+
+  // ── أزيل من الـ select ──────────────────────
+  const select = document.getElementById('file-select');
+  select.querySelector(`option[value="${fId}"]`)?.remove();
+
+  // ── بعد الحذف: انتقل لملف تاني أو ارجع للـ home ──
+  if (fileOrder.length > 0) {
+    currentFileId = null; // force initView to reload
+    switchFile(fileOrder[fileOrder.length - 1]);
+  } else {
+    currentFileId = null;
+    _clearCards(document.getElementById('quiz-body'));
+    document.getElementById('quiz-screen').style.display  = 'none';
+    document.getElementById('upload-screen').style.display = 'flex';
+    document.getElementById('clear-all-data').style.display = 'none';
+  }
+
+  saveState();
+  showToast(`🗑 "${fname}" deleted`);
+}
+
+document.getElementById('delete-file-btn').addEventListener('click', deleteCurrentFile);
+
+document.getElementById('file-select').addEventListener('change', e => { switchFile(e.target.value); });
+
+// ════════════════════════════════════════════════════════════════
+//  PDF → QUIZ TEXT  (Microsoft Forms "Review" PDFs)
+//  الإجابة الصح = دايرة الـ radio المتعبية (shape مش نص) → بنقراها من صورة الصفحة
+// ════════════════════════════════════════════════════════════════
+const PDFJS_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+function loadPdfJs() {
+  if (window.pdfjsLib) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = PDFJS_CDN + 'pdf.min.js';
+    s.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_CDN + 'pdf.worker.min.js'; res(); };
+    s.onerror = () => rej(new Error('Could not load pdf.js (internet needed the first time)'));
+    document.head.appendChild(s);
+  });
+}
+
+async function pdfToQuizText(pdf, makeCanvas, OPS) {
+  const SCALE = 2, AR_GAP = 1.2;
+  const isAr = s => /[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(s);
+  const clean = s => s
+    .replace(/[\p{Extended_Pictographic}\p{Emoji_Modifier}\u200D\uFE0F▼▾]/gu, '')
+    .replace(/\s+/g, ' ').trim();
+  const qs = []; let cur = null;
+
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page = await pdf.getPage(p);
+    const vp = page.getViewport({ scale: SCALE });
+    const cv = makeCanvas(vp.width, vp.height);
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    const img = ctx.getImageData(0, 0, cv.width, cv.height).data;
+
+    // radios: vertical runs of gray pixels in the radio column (x 54-62.5pt)
+    const isGray = i => img[i] < 248 && Math.abs(img[i] - img[i + 1]) < 8 && Math.abs(img[i + 1] - img[i + 2]) < 8;
+    const rowGray = y => {
+      let n = 0;
+      for (let x = Math.round(54 * SCALE); x < Math.round(62.5 * SCALE); x++) if (isGray((y * cv.width + x) * 4)) n++;
+      return n;
+    };
+    const radios = []; let start = -1;
+    for (let y = 0; y <= cv.height; y++) {
+      const on = y < cv.height && rowGray(y) >= 1;
+      if (on && start < 0) start = y;
+      if (!on && start >= 0) {
+        if (y - start >= 14) radios.push({ top: start / SCALE, bottom: y / SCALE, selected: rowGray(Math.round((start + y) / 2)) >= 10 });
+        start = -1;
+      }
+    }
+
+    // figures: exact image boxes from the PDF's operator list (pt, top-origin)
+    const figs = []; const H = page.view[3] - page.view[1];
+    {
+      const ol = await page.getOperatorList(); let m = [1, 0, 0, 1, 0, 0]; const st = [];
+      const mul = (a, c) => [a[0]*c[0]+a[1]*c[2], a[0]*c[1]+a[1]*c[3], a[2]*c[0]+a[3]*c[2], a[2]*c[1]+a[3]*c[3], a[4]*c[0]+a[5]*c[2]+c[4], a[4]*c[1]+a[5]*c[3]+c[5]];
+      ol.fnArray.forEach((fn, k) => {
+        if (fn === OPS.save) st.push(m.slice());
+        else if (fn === OPS.restore) m = st.pop() || [1, 0, 0, 1, 0, 0];
+        else if (fn === OPS.transform) m = mul(ol.argsArray[k], m);
+        else if (fn === OPS.paintImageXObject || fn === OPS.paintInlineImageXObject) {
+          const arg = ol.argsArray[k][0];
+          const xs = [0, 1, 0, 1].map((u, i) => m[0]*u + m[2]*[0, 0, 1, 1][i] + m[4]);
+          const ys = [0, 1, 0, 1].map((u, i) => m[1]*u + m[3]*[0, 0, 1, 1][i] + m[5]);
+          const f = { x0: Math.min(...xs), x1: Math.max(...xs), top: H - Math.max(...ys), bottom: H - Math.min(...ys), name: typeof arg === 'string' ? arg : null, inline: typeof arg === 'string' ? null : arg };
+          if (f.x1 - f.x0 > 30 && f.bottom - f.top > 30) figs.push(f);
+        }
+      });
+    }
+    // the embedded image itself (native size, no cropping)
+    const figToDataURL = async f => {
+      const o = f.inline || await new Promise(res => page.objs.get(f.name, res));
+      const c = makeCanvas(o.width, o.height), cx = c.getContext('2d');
+      cx.fillStyle = '#fff'; cx.fillRect(0, 0, o.width, o.height);
+      if (o.bitmap) cx.drawImage(o.bitmap, 0, 0);
+      else {
+        const n = o.width * o.height, d = o.data, t = makeCanvas(o.width, o.height), tx = t.getContext('2d');
+        const im = tx.createImageData(o.width, o.height), px = im.data, rb = (o.width + 7) >> 3;
+        for (let i = 0; i < n; i++) {
+          let r, g, b, a = 255;
+          if (d.length === n * 4) { r = d[i*4]; g = d[i*4+1]; b = d[i*4+2]; a = d[i*4+3]; }
+          else if (d.length === n * 3) { r = d[i*3]; g = d[i*3+1]; b = d[i*3+2]; }
+          else if (d.length === n) r = g = b = d[i];
+          else { const x = i % o.width, y = (i - x) / o.width; r = g = b = (d[y * rb + (x >> 3)] >> (7 - (x & 7))) & 1 ? 255 : 0; }
+          px[i*4] = r; px[i*4+1] = g; px[i*4+2] = b; px[i*4+3] = a;
+        }
+        tx.putImageData(im, 0, 0); cx.drawImage(t, 0, 0);
+      }
+      return c.toDataURL('image/jpeg', 0.92);
+    };
+
+    // group text items into rows by y
+    const items = (await page.getTextContent()).items.filter(i => i.str.trim());
+    const rows = [];
+    for (const it of items) {
+      const y = vp.height / SCALE - it.transform[5];
+      let row = rows.find(r => Math.abs(r.y - y) < 3);
+      if (!row) rows.push(row = { y, items: [] });
+      row.items.push(it);
+    }
+    rows.sort((a, b) => a.y - b.y);
+
+    for (const r of rows) {
+      const latin = r.items.filter(i => !isAr(i.str)).sort((a, b) => a.transform[4] - b.transform[4]);
+      const arab = r.items.filter(i => isAr(i.str)).sort((a, b) => b.transform[4] - a.transform[4]);   // right → left
+      const text = clean(latin.map(i => i.str).join(' '));
+      let ar = '';
+      arab.forEach((it, k) => {
+        if (k && arab[k - 1].transform[4] - (it.transform[4] + it.width) > AR_GAP) ar += ' ';
+        ar += it.str;
+      });
+      ar = ar.normalize('NFKC').replace(/\s+/g, ' ').trim();
+
+      const rd = radios.find(z => !z.used && r.y >= z.top - 2 && r.y <= z.bottom + 1);
+      if (rd) rd.used = true;
+
+      if (/^(Correct|Incorrect)\s+[\d.]+\s*\/\s*[\d.]+\s+Points/i.test(text)) { cur = { q: '', opts: [], exp: [], img: '', headY: r.y, headPage: p }; qs.push(cur); continue; }
+      if (!cur) continue;
+      if (ar) cur.exp.push(ar);
+      if (!text || text === '*' || text === 'Auto-graded' || /^\d+\s*\/\s*\d+\s*pt$/i.test(text) || (/^\d+$/.test(text) && !rd)) continue;
+
+      if (rd) {
+        if (!cur.opts.length) {
+          const lo = cur.headPage === p ? cur.headY : 0;
+          const mine = figs.filter(f => !f.used && (f.top + f.bottom) / 2 > lo && (f.top + f.bottom) / 2 < rd.top);
+          if (mine.length) {
+            mine.forEach(f => f.used = true);
+            const big = mine.reduce((m, f) => (f.x1 - f.x0) * (f.bottom - f.top) > (m.x1 - m.x0) * (m.bottom - m.top) ? f : m);
+            cur.img = await figToDataURL(big);
+          }
+        }
+        cur.opts.push({ t: text.replace(/^[a-eA-E][.),]\s*/, ''), ok: rd.selected });
+      } else if (cur.opts.length) cur.opts[cur.opts.length - 1].t += ' ' + text;      // wrapped option
+      else { cur.q += (cur.q ? ' ' : '') + text; }
+    }
+  }
+
+  const L = 'abcdefghij';
+  return qs.filter(q => q.q && q.opts.length).map(q =>
+    q.q.replace(/\s*\*$/, '') + '\n' +
+    (q.img ? 'Img: ' + q.img + '\n' : '') +
+    q.opts.map((o, i) => `${L[i]}. ${o.t}${o.ok ? '*' : ''}`).join('\n') + '\n' +
+    (q.exp.length ? 'Exp: ' + q.exp.join(' ') + '\n' : '') +
+    '=====\n'
+  ).join('');
+}
+
+async function readQuizText(file) {
+  if (!/\.pdf$/i.test(file.name)) {
+    return new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = e => res(e.target.result);
+      r.onerror = () => rej(r.error);
+      r.readAsText(file, 'UTF-8');
+    });
+  }
+  showToast('⏳ Reading PDF: ' + file.name, 3000);
+  await loadPdfJs();
+  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const text = await pdfToQuizText(pdf, (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, pdfjsLib.OPS);
+  const total = (text.match(/={5}/g) || []).length, ok = parseQuestions(text).length;
+  if (total && ok < total) showToast('⚠️ ' + (total - ok) + ' question(s) skipped — no marked answer found', 6000);
+  return text;
+}
+
+function processFiles(filesList) {
+  // ─── snapshot الـ length قبل أي async عشان e.target.value='' بيبطل الـ FileList ───
+  const totalFiles = filesList.length;
+  if (!totalFiles) return;
+  const files = Array.from(filesList);   // snapshot File objects كمان
+
+  let filesRead = 0; let addedAny = false; let lastNewFid = null;
+  files.forEach(f => {
+    readQuizText(f).catch(err => { console.error(err); alert('Could not read ' + f.name + '\n' + err.message); return ''; }).then(text => {
+      const parsed = parseQuestions(text);
+      if (parsed.length) {
+        const fId = 'f' + genUid(); // ID فريد عالمياً — مش عداد محلي بيتصادم بين الأجهزة
+        filesData[fId] = { name: f.name, questions: parsed };
+        fileOrder.push(fId); addedAny = true; lastNewFid = fId;
+        const opt = document.createElement('option');
+        opt.value = fId; opt.textContent = f.name;
+        document.getElementById('file-select').appendChild(opt);
+      }
+      filesRead++;
+      if (filesRead === totalFiles) {       // ← totalFiles مش filesList.length
+        if (addedAny) {
+          document.getElementById('upload-screen').style.display = 'none';
+          document.getElementById('quiz-screen').style.display   = 'block';
+          if (currentView !== 'all') {
+             saveCurrentScroll(); currentView = 'all';
+             document.getElementById('tab-all').classList.add('active');
+             document.getElementById('tab-fav').classList.remove('active');
+             document.getElementById('file-select').style.display = '';
+             document.getElementById('reset-btn').textContent = '↺ Reset File';
+             document.getElementById('export-pdf-btn').style.display = 'none';
+          }
+          switchFile(lastNewFid); saveState();
+        } else { alert('No valid questions found in the provided files.'); }
+      }
+    });
+  });
+}
+
+document.getElementById('file-input').addEventListener('change', e => { if (e.target.files.length) processFiles(e.target.files); });
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover',  e => { e.preventDefault(); dz.classList.add('over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('over');
+  const files = Array.from(e.dataTransfer.files).filter(f => /\.(txt|pdf)$/i.test(f.name));
+  if (files.length) processFiles(files); else alert('Please drop .txt or .pdf files.');
+});
+document.getElementById('add-file-btn').addEventListener('click', () => { document.getElementById('add-file-input').click(); });
+document.getElementById('add-file-input').addEventListener('change', e => {
+  if (e.target.files.length) processFiles(e.target.files);
+  e.target.value = ''; 
+});
+
+document.getElementById('demo-btn').addEventListener('click', () => {
+  const demoText = `The clinical definition of infertility is the inability to achieve pregnancy after regular unprotected intercourse for a duration of:
+a. 6 months
+b. 12 months*
+c. 18 months
+d. 24 months
+Exp: Infertility is defined as inability to achieve pregnancy after 12 months of regular unprotected intercourse.
+=====
+The percentage of couples expected to conceive within 12 months of regular unprotected intercourse without medical intervention is:
+a. 50%
+b. 70%
+c. 85%*
+d. 95%
+Exp: 85% of couples are expected to achieve pregnancy within 12 months without medical assistance.`;
+  const fId = 'f' + genUid();
+  filesData[fId] = { name: 'Demo Questions.txt', questions: parseQuestions(demoText) };
+  fileOrder.push(fId);
+  const opt = document.createElement('option'); opt.value = fId; opt.textContent = 'Demo Questions.txt';
+  document.getElementById('file-select').appendChild(opt);
+  document.getElementById('upload-screen').style.display = 'none';
+  document.getElementById('quiz-screen').style.display = 'block';
+  
+  if (currentView !== 'all') {
+     saveCurrentScroll(); currentView = 'all';
+     document.getElementById('tab-all').classList.add('active');
+     document.getElementById('tab-fav').classList.remove('active');
+     document.getElementById('file-select').style.display = '';
+     document.getElementById('reset-btn').textContent = '↺ Reset File';
+     document.getElementById('export-pdf-btn').style.display = 'none';
+  }
+  switchFile(fId); saveState(); 
+});
+
+// ════════════════════════════════════════════════════════════════
+//  ZOOM — the card is always laid out at 650px DOM (so drawings stay
+//  aligned); only the visual zoom of the wrapper changes.
+// ════════════════════════════════════════════════════════════════
+const BASE_W = 650;
+function applyQuizBodyZoom() {
+  const wrapper = document.getElementById('quiz-scroll-x');
+  const vw = document.documentElement.clientWidth || window.innerWidth;
+  const fit = vw / BASE_W;
+  const zoom = vw < BASE_W ? fit : Math.min(UI.scale, fit);
+  wrapper.style.width = vw < BASE_W ? BASE_W + 'px' : '';
+  wrapper.style.zoom  = Math.abs(zoom - 1) < 0.001 ? '' : zoom.toFixed(4);
+  const changed = Math.abs(zoom - currentZoom) > 0.001;
+  currentZoom = zoom;
+  document.getElementById('zoom-label').textContent = Math.round(zoom * 100) + '%';
+  document.getElementById('zoom-in-btn').disabled = UI.scale >= Math.min(1.7, fit);
+  document.getElementById('zoom-out-btn').disabled = zoom <= 1;
+  if (changed) document.querySelectorAll('.card-canvas').forEach(cv => {
+    const card = cv.closest('.q-card');
+    if (card) resizeCanvas(card, cv, card.dataset.gid);
+  });
+  layoutDock();
+}
+
+// older browsers report un-zoomed rects inside a zoomed wrapper
+function visualRect(el) {
+  const r = el.getBoundingClientRect();
+  if (Math.abs(currentZoom - 1) > 0.02 && Math.abs(r.width - el.offsetWidth) < 1) {
+    return { left: r.left * currentZoom, top: r.top * currentZoom, width: r.width * currentZoom, height: r.height * currentZoom };
+  }
+  return r;
+}
+
+// pen tools sit in the side margin; on narrow (portrait) screens they move to the bottom
+function layoutDock() {
+  const tb = document.getElementById('pen-toolbar');
+  const next = document.getElementById('next-btn');
+  const vw = document.documentElement.clientWidth || window.innerWidth;
+  const margin = (vw - 605 * currentZoom) / 2;
+  const bottom = margin < 76 || window.innerHeight < 520;
+  tb.classList.toggle('bottom', bottom);
+  tb.classList.toggle('left', !bottom && UI.penSide === 'left');
+  next.classList.toggle('right', UI.penSide === 'left');
+  const open = bottom && PEN.isPanelOpen;
+  const overlaps = open && (vw - tb.offsetWidth) / 2 < next.offsetWidth + 20;
+  next.style.bottom = (overlaps ? tb.offsetHeight + 16 : 14) + 'px';
+  // room to scroll the last card above the bottom toolbar
+  document.getElementById('quiz-body').style.paddingBottom = open ? (tb.offsetHeight + 80) / currentZoom + 'px' : '';
+}
+
+function setScale(delta) {
+  const from = Math.round(currentZoom * 10) / 10;
+  UI.scale = Math.min(1.7, Math.max(1, Math.round((from + delta) * 10) / 10));
+  const old = currentZoom, y = window.scrollY;
+  applyQuizBodyZoom();
+  window.scrollTo({ top: y * currentZoom / old, behavior: 'instant' });
+  saveState();
+}
+document.getElementById('zoom-in-btn').addEventListener('click', () => setScale(0.1));
+document.getElementById('zoom-out-btn').addEventListener('click', () => setScale(-0.1));
+window.addEventListener('resize', applyQuizBodyZoom, { passive: true });
+
+// ── menu & pen pop-ups ──
+function closePops() { document.querySelectorAll('.pt-pop').forEach(p => p.classList.remove('open')); }
+['color', 'size'].forEach(n => {
+  document.getElementById(`pt-${n}-btn`).addEventListener('click', () => {
+    const pop = document.getElementById(`pop-${n}`), open = !pop.classList.contains('open');
+    closePops(); pop.classList.toggle('open', open);
+  });
+  document.getElementById(`pop-${n}`).addEventListener('click', e => { if (e.target.closest('.pt-color, .pt-size')) closePops(); });
+});
+document.getElementById('pt-side-btn').addEventListener('click', () => {
+  UI.penSide = UI.penSide === 'right' ? 'left' : 'right';
+  closePops(); layoutDock(); saveState();
+});
+document.getElementById('menu-btn').addEventListener('click', () => document.getElementById('menu').classList.toggle('open'));
+document.getElementById('menu').addEventListener('click', () => document.getElementById('menu').classList.remove('open'));
+document.addEventListener('pointerdown', e => {
+  if (!e.target.closest('#menu, #menu-btn')) document.getElementById('menu').classList.remove('open');
+  if (!e.target.closest('#pen-toolbar')) closePops();
+}, true);
+
+// ── focus mode: hide the top bar while reading downwards ──
+let _lastY = window.scrollY;
+window.addEventListener('scroll', () => {
+  const y = window.scrollY, d = y - _lastY;
+  if (Math.abs(d) < 8) return;
+  _lastY = y;
+  const hide = d > 0 && y > 160;
+  document.querySelector('.topbar').classList.toggle('bar-hidden', hide);
+  if (hide) document.getElementById('menu').classList.remove('open');
+}, { passive: true });
+
+// ── next unanswered ──
+function goNextUnanswered() {
+  const ids = currentView === 'fav'
+    ? Array.from(globalFavourites).filter(g => { const [f, i] = g.split('-'); return filesData[f]?.questions[+i]; })
+    : (filesData[currentFileId]?.questions || []).map((_, i) => `${currentFileId}-${i}`);
+  const bar = document.querySelector('.topbar');
+  const line = (bar.classList.contains('bar-hidden') ? 0 : bar.offsetHeight) + 30;
+  // first card that starts below the reading line
+  let from = ids.findIndex(g => { const c = document.getElementById(`card-${g}`); return c && visualRect(c).top > line; });
+  if (from < 0) from = 0;
+  let target = ids.slice(from).find(g => !globalAnswers[g]);
+  if (!target) target = ids.find(g => !globalAnswers[g]);
+  if (!target) { showToast('✅ All questions here are answered', 2500); return; }
+  const need = ids.indexOf(target) + 1 - (renderedCounts[getScrollKey()] || 0);
+  if (need > 0) loadMoreCards(need + CHUNK_SIZE);
+  const card = document.getElementById(`card-${target}`);
+  if (!card) return;
+  const top = visualRect(card).top + window.scrollY;
+  const goingUp = top < window.scrollY;
+  window.scrollTo({ top: top - (goingUp ? bar.offsetHeight + 8 : 16), behavior: 'smooth' });
+}
+document.getElementById('next-btn').addEventListener('click', goNextUnanswered);
+
+function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ════════════════════════════════════════════════════════════════
+//  EXPORT / IMPORT — نسخ احتياطي ونقل البيانات بين الأجهزة بملف JSON
+// ════════════════════════════════════════════════════════════════
+const EXPORT_APP_ID  = 'QuizBoard';
+const EXPORT_VERSION = 1;
+
+function genUid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+// ── ساعة منطقية: nextStrokeTs() دايماً بترجع رقم أكبر من أي ts شفناه
+// (محلي أو جاي من ملف مستورد)، فالترتيب بين الأجهزة مبيتلخبطش لو الساعات مختلفة.
+function nextStrokeTs() {
+  const phys = Date.now();
+  maxSeenTs = Math.max(maxSeenTs, phys) + 1;
+  return maxSeenTs;
+}
+function observeTs(ts) {
+  if (typeof ts === 'number' && ts > maxSeenTs) maxSeenTs = ts;
+}
+
+function buildExportPayload() {
+  const favIds = new Set([...Object.keys(favTimestamps), ...globalFavourites]);
+  const favState = {};
+  favIds.forEach(id => { favState[id] = { fav: globalFavourites.has(id), ts: favTimestamps[id] || 0 }; });
+
+  return {
+    app: EXPORT_APP_ID,
+    version: EXPORT_VERSION,
+    exportedAt: new Date().toISOString(),
+    data: {
+      filesData, fileOrder, fileCounter, fileTombstones,
+      globalAnswers, answerTimestamps,
+      globalAnnotations, annotationTombstones,
+      favState
+    }
+  };
+}
+
+function exportData() {
+  if (!fileOrder.length) { showToast('⚠️ مفيش بيانات تتصدّر'); return; }
+  const blob = new Blob([JSON.stringify(buildExportPayload())], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const d    = new Date();
+  const pad  = n => String(n).padStart(2, '0');
+  const a    = document.createElement('a');
+  a.href = url;
+  a.download = `quizboard-backup-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  showToast('✅ تم تصدير البيانات');
+}
+
+function resetAllData() {
+  filesData = {}; fileOrder = []; fileCounter = 0; currentFileId = null;
+  globalAnswers = {}; globalAnnotations = {}; globalFavourites = new Set();
+  scrollPositions = {}; renderedCounts = {};
+  answerTimestamps = {}; favTimestamps = {}; annotationTombstones = {}; fileTombstones = {};
+}
+
+// دمج بيانات مستوردة — بيحترم الحذف (tombstones) ويحسم التعارضات بالـ
+// "آخر تعديل بيكسب" (LWW) بدل ما يكون مجرد اتحاد أعمى
+function mergeImportedData(remote) {
+  if (!remote || typeof remote !== 'object') return false;
+  let changed = false;
+
+  Object.keys(remote.fileTombstones || {}).forEach(fid => {
+    if (!fileTombstones[fid]) {
+      fileTombstones[fid] = true;
+      changed = true;
+      if (filesData[fid]) delete filesData[fid];
+      if (fileOrder.includes(fid)) fileOrder = fileOrder.filter(id => id !== fid);
+      const _prefix = fid + '-';
+      globalFavourites.forEach(gId => {
+        if (gId.startsWith(_prefix)) { globalFavourites.delete(gId); delete favTimestamps[gId]; }
+      });
+    }
+  });
+
+  Object.keys(remote.filesData || {}).forEach(fid => {
+    if (fileTombstones[fid]) return;
+    if (!filesData[fid]) { filesData[fid] = remote.filesData[fid]; changed = true; }
+  });
+  (remote.fileOrder || []).forEach(fid => {
+    if (fileTombstones[fid]) return;
+    if (!fileOrder.includes(fid) && filesData[fid]) { fileOrder.push(fid); changed = true; }
+  });
+  if ((remote.fileCounter || 0) > fileCounter) fileCounter = remote.fileCounter;
+
+  Object.keys(remote.globalAnswers || {}).forEach(k => {
+    if (fileTombstones[k.split('-')[0]]) return;
+    const remoteTs = (remote.answerTimestamps && remote.answerTimestamps[k]) || 0;
+    observeTs(remoteTs);
+    const localTs = answerTimestamps[k] || 0;
+    if (globalAnswers[k] === undefined) {
+      globalAnswers[k] = remote.globalAnswers[k];
+      answerTimestamps[k] = remoteTs;
+      changed = true;
+    } else if (globalAnswers[k] !== remote.globalAnswers[k] && remoteTs > localTs) {
+      globalAnswers[k] = remote.globalAnswers[k];
+      answerTimestamps[k] = remoteTs;
+      changed = true;
+    }
+  });
+
+  Object.entries(remote.favState || {}).forEach(([id, rec]) => {
+    if (!rec) return;
+    if (fileTombstones[id.split('-')[0]]) return;
+    observeTs(rec.ts || 0);
+    const hasLocalRecord = id in favTimestamps;
+    const localTs = favTimestamps[id] || 0;
+    // الأحدث يكسب — أو مفضلة قديمة من غير ts ومفيش رأي محلي فيها
+    const takeRemote = (rec.ts || 0) > localTs ||
+                       (rec.fav && !hasLocalRecord && !globalFavourites.has(id));
+    if (takeRemote) {
+      const wasFav = globalFavourites.has(id);
+      if (rec.fav) globalFavourites.add(id); else globalFavourites.delete(id);
+      favTimestamps[id] = rec.ts || 0;
+      if (wasFav !== !!rec.fav) changed = true;
+    }
+  });
+
+  Object.keys(remote.annotationTombstones || {}).forEach(gid => {
+    const remoteTs = remote.annotationTombstones[gid];
+    observeTs(remoteTs);
+    const localTs = annotationTombstones[gid] || 0;
+    if (remoteTs > localTs) {
+      annotationTombstones[gid] = remoteTs;
+      if (Array.isArray(globalAnnotations[gid])) {
+        const before = globalAnnotations[gid].length;
+        globalAnnotations[gid] = globalAnnotations[gid].filter(s => (s.ts || 0) > remoteTs);
+        if (!globalAnnotations[gid].length) delete globalAnnotations[gid];
+        if (before !== (globalAnnotations[gid] ? globalAnnotations[gid].length : 0)) changed = true;
+      }
+      changed = true;
+    }
+  });
+
+  Object.keys(remote.globalAnnotations || {}).forEach(gid => {
+    if (fileTombstones[gid.split('-')[0]]) return;
+    const remoteStrokes = remote.globalAnnotations[gid];
+    if (!Array.isArray(remoteStrokes)) return;
+    const tombstoneTs = annotationTombstones[gid] || 0;
+    if (!Array.isArray(globalAnnotations[gid])) globalAnnotations[gid] = [];
+    const localIds = new Set(globalAnnotations[gid].map(s => s && s.id).filter(Boolean));
+    remoteStrokes.forEach(s => {
+      if (!s || !s.id) return;
+      observeTs(s.ts || 0);
+      if ((s.ts || 0) <= tombstoneTs) return;
+      if (!localIds.has(s.id)) {
+        globalAnnotations[gid].push(s);
+        localIds.add(s.id);
+        changed = true;
+      }
+    });
+    if (Array.isArray(globalAnnotations[gid])) {
+      globalAnnotations[gid].sort((a, b) => (a.ts || 0) - (b.ts || 0));
+      if (!globalAnnotations[gid].length) delete globalAnnotations[gid];
+    }
+  });
+
+  return changed;
+}
+
+function applyMergedStateToUI() {
+  if (currentFileId && !filesData[currentFileId]) {
+    currentFileId = fileOrder.length ? fileOrder[0] : null;
+  }
+  if (!currentFileId && fileOrder.length) currentFileId = fileOrder[0];
+
+  if (fileOrder.length) {
+    document.getElementById('upload-screen').style.display = 'none';
+    document.getElementById('quiz-screen').style.display = 'block';
+
+    const select = document.getElementById('file-select');
+    const existing = new Set([...select.options].map(o => o.value));
+    fileOrder.forEach(fId => {
+      if (!existing.has(fId) && filesData[fId]) {
+        const opt = document.createElement('option');
+        opt.value = fId; opt.textContent = filesData[fId].name;
+        select.appendChild(opt);
+      }
+    });
+    [...select.options].forEach(opt => {
+      if (!fileOrder.includes(opt.value)) opt.remove();
+    });
+    select.value = currentFileId;
+  } else {
+    document.getElementById('quiz-screen').style.display = 'none';
+    document.getElementById('upload-screen').style.display = 'flex';
+  }
+  if (fileOrder.length) initView(currentView === 'all' ? currentFileId : 'fav');
+  saveState();
+}
+
+let _importMode = 'merge';
+
+function startImport(mode) {
+  _importMode = mode;
+  document.getElementById('import-data-input').click();
+}
+
+async function importDataFile(file) {
+  closeDataModal();
+  let parsed;
+  try { parsed = JSON.parse(await file.text()); }
+  catch (e) { showToast('❌ الملف مش JSON صالح'); return; }
+
+  const d = parsed && parsed.app === EXPORT_APP_ID ? parsed.data : null;
+  if (!d || typeof d.filesData !== 'object' || !Array.isArray(d.fileOrder)) {
+    showToast('❌ ده مش ملف تصدير من QuizBoard'); return;
+  }
+  if (!d.fileOrder.length) { showToast('⚠️ الملف مفيهوش أي أسئلة'); return; }
+
+  const filesBefore = fileOrder.length;
+  if (_importMode === 'replace') {
+    if (!confirm('هيتمسح كل اللي عندك دلوقتي (ملفات، إجابات، رسومات، مفضلة) ويتحط محتوى الملف مكانه. متأكد؟')) return;
+    resetAllData();
+    mergeImportedData(d);
+    applyMergedStateToUI();
+    showToast('✅ تم استبدال البيانات من الملف');
+    return;
+  }
+
+  const changed = mergeImportedData(d);
+  if (!changed) { showToast('ℹ️ مفيش جديد في الملف ده'); return; }
+  applyMergedStateToUI();
+  const newFiles = fileOrder.length - filesBefore;
+  showToast(newFiles > 0 ? `📥 تم استيراد ${newFiles} ملف + دمج باقي البيانات` : '📥 تم دمج البيانات');
+}
+
+function openDataModal()  { document.getElementById('data-modal-overlay').style.display = 'flex'; }
+function closeDataModal() { document.getElementById('data-modal-overlay').style.display = 'none'; }
+
+document.getElementById('data-btn').addEventListener('click', openDataModal);
+document.getElementById('data-btn-home').addEventListener('click', openDataModal);
+document.getElementById('data-close-btn').addEventListener('click', closeDataModal);
+document.getElementById('data-modal-overlay').addEventListener('click', e => {
+  if (e.target.id === 'data-modal-overlay') closeDataModal();
+});
+document.getElementById('export-data-btn').addEventListener('click', exportData);
+document.getElementById('import-merge-btn').addEventListener('click', () => startImport('merge'));
+document.getElementById('import-replace-btn').addEventListener('click', () => startImport('replace'));
+document.getElementById('import-data-input').addEventListener('change', e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (f) importDataFile(f);
+});
+
+(async () => {
+  try {
+    await loadState();
+    buildPenToolbar();
+    applyPenPanelState();
+    applyQuizBodyZoom();
+    // تنظيف بقايا المزامنة القديمة (GitHub Token + Gist ID) من الجهاز
+    idbDel('QuizBoardApp_SyncApiBase').catch(() => {});
+    idbDel('QuizBoardApp_SyncCode').catch(() => {});
+  } finally {
+    document.documentElement.classList.remove('app-loading');
+  }
+})();
+
+</script>
+</body>
+</html>
