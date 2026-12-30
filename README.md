@@ -60,17 +60,10 @@ The available files are:
 
 - `QuizBoard.html`
 - `QuizBoard_v5.html`, `QuizBoard_v5_complete.html`, `QuizBoard_v5_complete-1.html`, `QuizBoard_v5_complete-2.html`
-- `QuizBoard_v6-1.html`, `QuizBoard_v6-5.html`, `QuizBoard_v6-7 (1).html`, `QuizBoard_v6-8.html`, `QuizBoard_v6-8 (1).html`, `QuizBoard_v6-9.html`, `QuizBoard_v6-9 (1).html`, `QuizBoard_v6-9 (2).html`, `QuizBoard_v6-9 (3).html`, `QuizBoard_v6-9 (4).html`
-- `QuizBoard_v7 (1).html`, `QuizBoard_v7 (2).html`, `QuizBoard_v7 (3).html`, `QuizBoard_v7-1.html`, `QuizBoard_v7.1.html`, `QuizBoard_v7.2.html`, `QuizBoard_v7.3.html`, `QuizBoard_v7.4.html`, `QuizBoard_v7.5.html`, `QuizBoard_v7.5 (1).html`, `QuizBoard_v7.6.html`, `QuizBoard_v7.6 (2).html`
+- `QuizBoard_v6-1.html`, `QuizBoard_v6-5.html`, `QuizBoard_v6-7 (1).html`, `QuizBoard_v6-8.html`, `QuizBoard_v6-9.html`, `QuizBoard_v6-9 (1).html`, `QuizBoard_v6-9 (2).html`, `QuizBoard_v6-9 (3).html`, `QuizBoard_v6-9 (4).html`
+- `QuizBoard_v7 (1).html`, `QuizBoard_v7-1.html`, `QuizBoard_v7.1.html`, `QuizBoard_v7.2.html`, `QuizBoard_v7.3.html`, `QuizBoard_v7.4.html`, `QuizBoard_v7.5.html`, `QuizBoard_v7.6.html`
 
-Exact duplicate pairs/groups were identified by SHA-256 and intentionally kept:
-
-- `QuizBoard_v6-8.html` and `QuizBoard_v6-8 (1).html`
-- `QuizBoard_v7 (2).html` and `QuizBoard_v7 (3).html`
-- `QuizBoard_v7.5.html` and `QuizBoard_v7.5 (1).html`
-- `QuizBoard_v7.6.html` and `QuizBoard_v7.6 (2).html`
-
-Other similarly named files have different hashes and are retained as distinct snapshots. The names alone do not establish their exact parent/child relationships, so the archive does not invent a commit-by-commit development history.
+Only one identical copy of each snapshot is retained. The remaining similarly named files are distinct snapshots. The names alone do not establish their exact parent/child relationships, so the archive does not invent a commit-by-commit development history.
 
 ## Missing history and confidence
 
@@ -82,4 +75,5 @@ The shared chats do not explain every change between v7.1 and v7.5 or every dist
 
 - This is a local Git repository prepared for later upload. No remote has been configured and nothing has been pushed.
 - The HTML snapshots are kept unchanged; this README is the only added project documentation.
+- Identical snapshot copies have been removed, keeping one file from each matching group.
 - The shared conversation transcripts and share URLs are not copied into the repository. The history above summarizes their relevant design decisions without embedding the conversations.
