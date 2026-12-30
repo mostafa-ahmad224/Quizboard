@@ -6,9 +6,9 @@ A lightweight, browser-based study app for practicing multiple-choice questions,
 
 **Version:** v7.6
 
-**Snapshot:** [`QuizBoard_snapshot_023.html`](./QuizBoard_snapshot_023.html)
+**Snapshot:** [`QuizBoard_snapshot_023.html`](./archive/QuizBoard_snapshot_023.html)
 
-Open the snapshot in a modern browser. It requires no installation, build process, or application server. The snapshots are independent HTML files; use snapshot 023 for the current version.
+Open the snapshot in a modern browser. It requires no installation, build process, or application server. The independent HTML snapshots are in `archive/`; use snapshot 023 for the current version.
 
 ## Features
 
@@ -41,7 +41,7 @@ Open the snapshot in a modern browser. It requires no installation, build proces
 
 ## Getting started
 
-1. Open [`QuizBoard_snapshot_023.html`](./QuizBoard_snapshot_023.html) in a modern browser.
+1. Open [`QuizBoard_snapshot_023.html`](./archive/QuizBoard_snapshot_023.html) in a modern browser.
 2. Import `.txt` question files or a supported quiz PDF.
 3. Answer questions, add favourites, and annotate cards as needed.
 
@@ -79,7 +79,7 @@ The current v7.6 snapshot does not include active remote synchronization. Peer-t
 
 ## Project documentation
 
-- [Snapshot index](./SNAPSHOTS.md): normalized snapshot IDs and their original filenames.
+- [Snapshot index](./SNAPSHOTS.md): normalized snapshot IDs and their original filenames in `archive/`.
 - [Development history](./DEVELOPMENT_HISTORY.md): design decisions, major changes, testing notes, and known gaps in the historical record.
 
 ## Technical overview
